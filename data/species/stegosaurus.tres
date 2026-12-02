@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="Species" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/species.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Stegosaurus"
+diet = "herbivore"
+length = 9.0
+hip_height = 2.2
+quadruped = true
+color = Color(0.45, 0.42, 0.28, 1)
+plates = true
+max_health = 550.0
+walk_speed = 1.3
+run_speed = 5.5
+turn_speed = 1.4
+stamina_time = 10.0
+sight_range = 30.0
+sight_angle = 200.0
+hearing_range = 35.0
+smell_range = 40.0
+attack_damage = 40.0
+attack_range = 3.5
+attack_cooldown = 2.2
+defensive = true
+skittish = 0.15
+group_min = 1
+group_max = 3
+roam_radius = 50.0
+meat = 45
+terror = 0.45
+call_sound = "bellow"

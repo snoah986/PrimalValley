@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Species" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/species.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Triceratops"
+diet = "herbivore"
+length = 8.5
+hip_height = 1.8
+quadruped = true
+color = Color(0.42, 0.34, 0.26, 1)
+horns = true
+max_health = 600.0
+walk_speed = 1.4
+run_speed = 6.5
+turn_speed = 1.5
+stamina_time = 10.0
+sight_range = 35.0
+sight_angle = 200.0
+hearing_range = 40.0
+smell_range = 40.0
+attack_damage = 45.0
+attack_range = 3.0
+attack_cooldown = 2.0
+defensive = true
+skittish = 0.2
+group_min = 2
+group_max = 4
+territorial = true
+nest_radius = 20.0
+roam_radius = 50.0
+meat = 50
+terror = 0.55
+call_sound = "bellow"

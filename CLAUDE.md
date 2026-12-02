@@ -55,6 +55,7 @@ The first face-to-face sight of a large dinosaur should cause real dread:
 
 ## Progress (status notes for future sessions)
 - Slices 1-11 built with placeholder shapes and tested headlessly in Godot 4.5.1.
-- Slice 12 partly done: procedural 1 km valley (river, forest north, plains south, cliffs, 2 caves) stands in for the hand-crafted one. Still to do: real models/sounds (Sketchfab/Poly Haven/freesound), baked occluders, LODs on real meshes, a real performance pass on the Legion Go.
-- Sounds are synthesised in code (scripts/autoload/sfx.gd) as placeholders.
+- Slice 12 partly done. Valley shrunk on user request to ~300 m x 600 m (denser, less empty); procedural, stands in for a hand-crafted one. Ground/bark/rock use Poly Haven CC0 textures (assets/textures). Plants/rocks are lightweight procedural meshes (scripts/world/proc_mesh.gd) with wind shaders; Poly Haven plant models were too heavy (millions of polys). Graphics presets on F6 (scripts/world/graphics.gd). Still to do: real dinosaur models/sounds (Sketchfab/freesound), baked occluders, a real performance pass on the Legion Go.
+- First PC test (1080p screen): 60 fps locked at FSR Performance before the visual upgrade. Game now defaults to FSR Quality on screens 1440p or smaller.
+- Sounds are synthesised in code (scripts/autoload/sfx.gd) as placeholders, including ambience (wind, river, birds, insects).
 - Code map: scripts/autoload (Game state, Sfx), scripts/world (terrain, foliage, day/night, spawner), scripts/creatures (Species data, Creature base, Dino AI, HumanNPC tribe), scripts/player (player, survival, fear, recipes, spear), scripts/structures, scripts/ui (HUD). Dinosaur stats live in data/species/*.tres.

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="Species" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/species.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Deinonychus"
+diet = "carnivore"
+length = 3.3
+hip_height = 0.9
+color = Color(0.36, 0.28, 0.22, 1)
+max_health = 90.0
+walk_speed = 2.2
+run_speed = 10.0
+turn_speed = 4.5
+stamina_time = 10.0
+sight_range = 70.0
+sight_angle = 160.0
+hearing_range = 60.0
+smell_range = 90.0
+attack_damage = 12.0
+attack_range = 1.6
+attack_cooldown = 0.9
+group_min = 3
+group_max = 4
+pack = true
+territorial = true
+nest_radius = 18.0
+roam_radius = 80.0
+prey_max_length = 11.0
+hunger_rate = 0.0015
+meat = 10
+terror = 0.3
+call_sound = "screech"

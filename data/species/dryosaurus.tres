@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Species" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/species.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Dryosaurus"
+diet = "herbivore"
+length = 3.0
+hip_height = 0.9
+color = Color(0.52, 0.48, 0.32, 1)
+max_health = 60.0
+walk_speed = 1.8
+run_speed = 9.0
+turn_speed = 4.0
+stamina_time = 10.0
+sight_range = 55.0
+sight_angle = 300.0
+hearing_range = 45.0
+smell_range = 45.0
+attack_damage = 0.0
+skittish = 1.0
+group_min = 3
+group_max = 6
+roam_radius = 60.0
+meat = 8
+terror = 0.0
+call_sound = "screech"

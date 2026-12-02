@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="Species" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/species.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tyrannosaurus"
+diet = "carnivore"
+length = 12.0
+hip_height = 3.2
+color = Color(0.38, 0.3, 0.24, 1)
+max_health = 1500.0
+walk_speed = 2.0
+run_speed = 7.5
+turn_speed = 1.4
+stamina_time = 8.0
+sight_range = 55.0
+sight_angle = 120.0
+hearing_range = 70.0
+smell_range = 150.0
+attack_damage = 65.0
+attack_range = 4.0
+attack_cooldown = 2.0
+territorial = true
+nest_radius = 40.0
+roam_radius = 110.0
+prey_max_length = 13.0
+hunger_rate = 0.001
+meat = 80
+terror = 1.0
+call_sound = "roar"
