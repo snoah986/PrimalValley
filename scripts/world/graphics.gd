@@ -9,13 +9,20 @@ const NAMES := ["Low", "Medium", "High"]
 
 
 func _ready() -> void:
+	Game.gfx_level = Settings.graphics
+	Settings.changed.connect(_on_settings_changed)
 	apply.call_deferred()
+
+
+func _on_settings_changed() -> void:
+	if Game.gfx_level != Settings.graphics:
+		Game.gfx_level = Settings.graphics
+	apply()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F6:
-		Game.gfx_level = (Game.gfx_level + 1) % 3
-		apply()
+		Settings.set_value("graphics", (Settings.graphics + 1) % 3)
 		Game.notify("Graphics: " + NAMES[Game.gfx_level])
 
 

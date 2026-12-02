@@ -5,13 +5,15 @@ config_version=5
 [application]
 
 config/name="Primal Valley"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
 
 [autoload]
 
 Game="*res://scripts/autoload/game.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
+Settings="*res://scripts/autoload/settings.gd"
+SaveGame="*res://scripts/autoload/save_game.gd"
 
 [display]
 

@@ -49,6 +49,7 @@ var time_scale := 1.0
 var wind_dir := Vector3(1, 0, 0.3).normalized()
 var player_name := "You"
 var ui_open := false
+var pending_load = null       # save data to restore when the game scene starts (not cleared by reset)
 var has_camp := false
 var camp_pos := Vector3.ZERO
 var _wind_angle := 0.3
@@ -84,6 +85,8 @@ func reset() -> void:
 
 
 func _process(delta: float) -> void:
+	if player == null:
+		return   # in the main menu
 	time_of_day += delta * time_scale * 24.0 / DAY_LENGTH
 	if time_of_day >= 24.0:
 		time_of_day -= 24.0

@@ -60,9 +60,9 @@ The first face-to-face sight of a large dinosaur should cause real dread:
 - Repo: github.com/snoah986/PrimalValley (branch main). User pulls updates with `git pull` in C:/Games/PrimalValley (Git Bash).
 
 ## Next updates (agreed plan, in this order)
-1. Menus + saving: start menu, pause menu (Esc), settings (mouse sensitivity, volume, graphics, FSR), save/load (player, inventory, tribe, structures, time/day, milestones, familiarity).
+1. DONE - Menus + saving: main menu (scenes/main_menu.tscn, now the start scene), Esc pause menu (in HUD), settings (scripts/autoload/settings.gd -> user://settings.cfg), save/load one slot + 5-min autosave (scripts/autoload/save_game.gd -> user://save.json). Not saved: carcasses, thrown spears, pterosaurs.
 2. More gameplay: torch, waterskin, bandages, better spears, cooking recipes, rain/storms, injuries; landmarks (waterfall, lake, lookout ridge, swamp, bone field).
 3. Real dinosaur models from Sketchfab (free licences only, credit in CREDITS.md). Needs the user's Sketchfab API token (request it with request_credential, never in chat).
 4. Real sounds from freesound.org (CC0/CC-BY, credit in CREDITS.md). Needs the user's freesound API key (same way).
 - Sounds are synthesised in code (scripts/autoload/sfx.gd) as placeholders, including ambience (wind, river, birds, insects).
-- Code map: scripts/autoload (Game state, Sfx), scripts/world (terrain, foliage, day/night, spawner), scripts/creatures (Species data, Creature base, Dino AI, HumanNPC tribe), scripts/player (player, survival, fear, recipes, spear), scripts/structures, scripts/ui (HUD). Dinosaur stats live in data/species/*.tres.
+- Code map: scripts/autoload (Game state, Sfx, Settings, SaveGame), scripts/world (terrain, foliage, day/night, spawner), scripts/creatures (Species data, Creature base, Dino AI, HumanNPC tribe), scripts/player (player, survival, fear, recipes, spear), scripts/structures, scripts/ui (HUD). Dinosaur stats live in data/species/*.tres.

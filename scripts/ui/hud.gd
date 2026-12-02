@@ -28,7 +28,7 @@ func _ready() -> void:
 	Game.game_over.connect(func(): _open("gameover"))
 	Game.tribe_changed.connect(_on_tribe_changed)
 	_build()
-	_on_message("Welcome to the valley. Press H for controls.")
+	_on_message("Welcome to the valley. Press H for controls, Esc for the menu.")
 
 
 func _build() -> void:
@@ -227,6 +227,20 @@ func _on_message(text: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if panel_kind in ["death", "gameover"]:
 		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		var p = Game.player
+		if p != null and p.build_mode != "":
+			p.cancel_build()
+		elif panel_kind == "settings" or panel_kind == "controls":
+			_open("pause")
+		elif panel_kind == "":
+			_open("pause")
+		else:
+			_close()
+		return
+	if panel_kind == "pause":
+		return
 	var toggles := {"inventory": "inventory", "tribe": "tribe", "milestones": "milestones", "help": "help"}
 	for action in toggles:
 		if event.is_action_pressed(action):
@@ -236,10 +250,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_open(toggles[action])
 			get_viewport().set_input_as_handled()
 			return
-	if event.is_action_pressed("ui_cancel") and panel_kind != "":
-		_close()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("fast_time"):
+	if event.is_action_pressed("fast_time"):
 		Game.time_scale = 30.0 if Game.time_scale == 1.0 else 1.0
 		_on_message("Time speed x%d (testing)" % int(Game.time_scale))
 
@@ -253,6 +264,7 @@ func _close() -> void:
 	panel_kind = ""
 	panel.visible = false
 	Game.ui_open = false
+	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -302,6 +314,9 @@ func _open(kind: String) -> void:
 		"help": _fill_help()
 		"death": _fill_death()
 		"gameover": _fill_gameover()
+		"pause": _fill_pause()
+		"settings": _fill_settings()
+		"controls": _fill_help(true)
 
 
 func _fill_inventory() -> void:
@@ -376,17 +391,43 @@ func _fill_milestones() -> void:
 		_text(("[X] " if done else "[  ] ") + ms[1] + " - " + ms[2], 18, Color(0.6, 1.0, 0.6) if done else Color.WHITE)
 
 
-func _fill_help() -> void:
-	_title("Controls   (H to close)")
-	_text("""WASD move   Mouse look   Shift sprint   Space jump   Ctrl/C crouch (quieter, harder to see)
-E gather / interact / drink at the river / butcher / recruit / change job
-Left click: hit or chop   Right click: throw spear   1-3 or mouse wheel: switch tool
-F eat   Tab inventory & crafting   J tribe   M milestones   Esc free mouse
-F2 render scale (FSR)   F6 graphics quality   F3 hide FPS   F4 speed up time x30 (testing)
+func _fill_help(from_pause := false) -> void:
+	_title("Controls" + ("" if from_pause else "   (H to close)"))
+	_text(HudText.CONTROLS, 16)
+	if from_pause:
+		_button("Back", func(): _open("pause"))
 
-Tips: Dinosaurs see in a cone, hear your noise and smell you when the wind blows from you to them.
-Stay downwind and crouch to sneak. A lit campfire keeps most predators away.
-Caves are too small for the biggest hunters... but not for everything.""", 16)
+
+func _fill_pause() -> void:
+	get_tree().paused = true
+	_title("Paused")
+	_text("Day %d - you are %s" % [Game.day, Game.player_name], 18, Color(0.8, 0.8, 0.8))
+	_button("Resume", _close)
+	_button("Save game", func():
+		if SaveGame.save():
+			_on_message("Game saved.")
+			_open("pause")
+		else:
+			_on_message("Couldn't save right now."))
+	var load_b := _button("Load last save  (%s)" % SaveGame.save_info() if SaveGame.has_save() else "Load last save", func(): SaveGame.load_game(), SaveGame.has_save())
+	load_b.tooltip_text = "Anything since your last save will be lost."
+	_button("Settings", func(): _open("settings"))
+	_button("Controls", func(): _open("controls"))
+	_button("Quit to main menu", _quit_to_menu)
+	_button("Quit to desktop", func(): get_tree().quit())
+	_text("Unsaved progress is lost when you quit. The game autosaves every 5 minutes.", 14, Color(0.7, 0.7, 0.7))
+
+
+func _fill_settings() -> void:
+	var sp := SettingsPanel.new()
+	sp.back.connect(func(): _open("pause"))
+	panel_box.add_child(sp)
+
+
+func _quit_to_menu() -> void:
+	get_tree().paused = false
+	Game.ui_open = false
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 
 func _fill_death() -> void:
@@ -395,6 +436,9 @@ func _fill_death() -> void:
 	for m in Game.tribe:
 		if is_instance_valid(m) and m.alive:
 			_button("%s  (%s, health %d)" % [m.display_name, m.job, m.health], func(): _continue_as(m))
+	if SaveGame.has_save():
+		_text("...or go back in time:", 16, Color(0.75, 0.75, 0.75))
+		_button("Load last save  (%s)" % SaveGame.save_info(), func(): SaveGame.load_game())
 
 
 func _continue_as(m: Node) -> void:
@@ -408,7 +452,10 @@ func _fill_gameover() -> void:
 	_title("GAME OVER")
 	_text("You died, and no one is left to carry on. The valley belongs to the dinosaurs.")
 	_text("You survived until day %d." % Game.day)
+	if SaveGame.has_save():
+		_button("Load last save  (%s)" % SaveGame.save_info(), func(): SaveGame.load_game())
 	_button("Start again", func():
 		get_tree().paused = false
 		Game.reset()
 		get_tree().reload_current_scene())
+	_button("Quit to main menu", _quit_to_menu)

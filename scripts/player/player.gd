@@ -67,18 +67,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not alive:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not Game.ui_open:
-		var sens := mouse_sensitivity * (0.35 if fear.freeze_time > 0.0 else 1.0)
+		var sens := Settings.mouse_sensitivity * (0.35 if fear.freeze_time > 0.0 else 1.0)
 		rotate_y(-event.relative.x * sens)
-		head.rotate_x(-event.relative.y * sens)
+		head.rotate_x(-event.relative.y * sens * (-1.0 if Settings.invert_y else 1.0))
 		head.rotation.x = clampf(head.rotation.x, deg_to_rad(-89), deg_to_rad(89))
 		return
 	if Game.ui_open:
-		return
-	if event.is_action_pressed("ui_cancel"):
-		if build_mode != "":
-			cancel_build()
-		else:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -191,7 +185,7 @@ func _update_camera(delta: float) -> void:
 	camera.v_offset = randf_range(-1, 1) * (s * 0.12 + tremble)
 	camera.rotation = Vector3(sin(_t * 1.7) * f * 0.012, sin(_t * 1.13) * f * 0.012, randf_range(-1, 1) * s * 0.02)
 	# fear narrows your view slightly
-	camera.fov = lerpf(camera.fov, 80.0 - f * 8.0, 2.0 * delta)
+	camera.fov = lerpf(camera.fov, Settings.fov - f * 8.0, 2.0 * delta)
 
 
 func add_shake(amount: float) -> void:

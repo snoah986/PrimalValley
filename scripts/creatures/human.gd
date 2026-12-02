@@ -45,7 +45,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	display_name = Game.new_name()
+	if display_name == "Creature":   # not restored from a save
+		display_name = Game.new_name()
 	name = "Human_" + display_name
 	bravery = randf_range(0.6, 1.4)
 	heading = randf() * TAU

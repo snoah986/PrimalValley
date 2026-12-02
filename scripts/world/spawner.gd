@@ -34,14 +34,17 @@ func _ready() -> void:
 	for f in ["edmontosaurus", "triceratops", "stegosaurus", "dryosaurus", "deinonychus", "tyrannosaurus"]:
 		species[f] = load(SPECIES_DIR + f + ".tres")
 	_place_player()
+	var loading: bool = Game.pending_load != null   # a save will fill the valley instead
 	for g in groups:
 		g["home"] = _home_of(g)
 		g["members"] = []
 		if g.get("nest", false):
 			_build_nest(g)
-		_spawn_group(g)
-	for s in strangers:
-		_spawn_stranger(s)
+		if not loading:
+			_spawn_group(g)
+	if not loading:
+		for s in strangers:
+			_spawn_stranger(s)
 	for i in 6:
 		var pt := Pterosaur.new()
 		var z := randf_range(-220.0, 220.0)
@@ -146,3 +149,36 @@ func _process(delta: float) -> void:
 		var sp: Species = species[g.sp]
 		if alive < sp.group_min and (p == null or p.global_position.distance_to(g.home) > 120.0):
 			_spawn_group(g)
+
+
+# --- restoring a saved game ------------------------------------------------------
+
+func restore_group(i: int, data: Dictionary) -> void:
+	var g: Dictionary = groups[i]
+	var sp: Species = species[g.sp]
+	var members: Array = g.members
+	for m in data.members:
+		var d := Dino.new()
+		d.setup(sp, SaveGame._to_v(data.home), members, g.get("nest", false))
+		d.set_meta("anchor", g.home)
+		d.position = SaveGame._to_v(m.pos)
+		d.heading = m.heading
+		add_child(d)
+		d.health = m.health
+		d.hunger = m.hunger
+
+
+func restore_human(data: Dictionary) -> void:
+	var h := HumanNPC.new()
+	h.display_name = data.name
+	h.position = SaveGame._to_v(data.pos)
+	h.spot = SaveGame._to_v(data.spot)
+	add_child(h)
+	h.health = data.health
+	h.hunger = data.hunger
+	h.bravery = data.bravery
+	if data.tribe:
+		h.in_tribe = true
+		Game.tribe.append(h)
+		h.set_job(data.job)
+	h._update_label()
