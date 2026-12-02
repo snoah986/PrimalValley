@@ -27,6 +27,8 @@ func _ready() -> void:
 	_boulders()
 	_logs()
 	_bushes()
+	_dead_trees()
+	_bones()
 	_fiber()
 	_ferns()
 	_grass()
@@ -40,12 +42,20 @@ func set_distance_scale(f: float, grass_f: float) -> void:
 
 
 func _spot(where: String, min_river := 15.0, max_slope := 0.82) -> Vector3:
-	## where: "any", "forest", "plains", "edge" (near cliffs)
+	## where: "any", "forest", "plains", "edge" (near cliffs), "swamp", "bones"
 	for attempt in 40:
 		var x := rng.randf_range(-ValleyTerrain.SIZE * 0.5, ValleyTerrain.SIZE * 0.5)
 		var z := rng.randf_range(-ValleyTerrain.END_Z, ValleyTerrain.END_Z)
+		if where in ["swamp", "bones"]:
+			var lm: Dictionary = terrain.landmarks[where]
+			var a := rng.randf() * TAU
+			var r: float = sqrt(rng.randf()) * lm.radius * 0.85
+			x = lm.pos.x + cos(a) * r
+			z = lm.pos.z + sin(a) * r
 		var p := Vector3(x, 0, z)
-		if not terrain.is_valley_floor(p) or terrain.is_in_cave(p, 6.0):
+		if not terrain.is_valley_floor(p) or terrain.is_in_cave(p, 6.0) or terrain.is_wet_area(p):
+			continue
+		if where not in ["swamp", "bones"] and terrain.in_swamp(p) and rng.randf() < 0.85:
 			continue
 		var dr := terrain.distance_to_river(p)
 		if dr < min_river:
@@ -57,6 +67,9 @@ func _spot(where: String, min_river := 15.0, max_slope := 0.82) -> Vector3:
 			continue
 		if where == "edge" and dr < ValleyTerrain.FLOOR_HALF - 45.0:
 			continue
+		if where in ["swamp", "bones"]:
+			p.y = terrain.get_height(x, z)
+			return p
 		p.y = terrain.get_height(x, z)
 		if terrain.get_normal(x, z).y < max_slope:
 			continue
@@ -221,6 +234,10 @@ func _fiber() -> void:
 	shape.radius = 0.5
 	f.shape = shape
 	f.shape_offset = Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0))
+	for i in 160:   # the Mire is full of reeds
+		var q := _spot("swamp", 0.0)
+		if q != Vector3.INF:
+			f.add_instance(_xf(q, rng.randf_range(0.9, 1.5)), _tint(0.15))
 	for i in fiber_count:
 		# reeds grow by the water
 		var p := _spot("any", 9.0)
@@ -257,4 +274,44 @@ func _grass() -> void:
 		var p := _spot("plains" if rng.randf() < 0.85 else "any", 8.0, 0.75)
 		if p != Vector3.INF:
 			f.add_instance(_xf(p, rng.randf_range(0.6, 1.4)), _tint(0.2, 0.06))
+	_finish(f)
+
+
+func _dead_trees() -> void:
+	var f := _field("DeadTrees", "dead_tree", "wood", true, true)
+	f.harvests = 4
+	f.regrow_time = 1500.0
+	f.visibility_end = 350.0
+	f.add_mesh(ProcMesh.dead_tree(7))
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.35
+	shape.height = 8.0
+	f.shape = shape
+	f.shape_offset = Transform3D(Basis.IDENTITY, Vector3(0, 4.0, 0))
+	for i in 22:
+		var p := _spot("swamp", 0.0)
+		if p != Vector3.INF:
+			f.add_instance(_xf(p - Vector3(0, 0.3, 0), rng.randf_range(0.7, 1.2), 0.15), _tint(0.1))
+	for i in 25:
+		var p := _spot("forest", 15.0)
+		if p != Vector3.INF:
+			f.add_instance(_xf(p, rng.randf_range(0.7, 1.2), 0.1), _tint(0.1))
+	_finish(f)
+
+
+func _bones() -> void:
+	var f := _field("Bones", "bone", "bone", true, false)
+	f.harvests = 2
+	f.regrow_time = 2000.0
+	f.visibility_end = 150.0
+	f.cast_shadows = true
+	f.add_mesh(ProcMesh.bone_piece())
+	var shape := SphereShape3D.new()
+	shape.radius = 0.5
+	f.shape = shape
+	f.shape_offset = Transform3D(Basis.IDENTITY, Vector3(0, 0.15, 0))
+	for i in 40:
+		var p := _spot("bones", 0.0)
+		if p != Vector3.INF:
+			f.add_instance(_xf(p, rng.randf_range(0.7, 1.3), 0.2), _tint(0.08))
 	_finish(f)

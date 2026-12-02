@@ -25,6 +25,8 @@ var noise := FastNoiseLite.new()
 var detail := FastNoiseLite.new()
 var caves: Array = []          # [{mouth: Vector3, dir: Vector3, floor: float, rect: Rect2}]
 var water_mesh: MeshInstance3D
+var landmarks := {}            # name -> {name, pos, ...}; see _define_landmarks
+var water_bodies: Array = []   # lake, plunge pool, swamp: {pos, radius, level, kind}
 var terrain_material: ShaderMaterial
 
 
@@ -40,13 +42,18 @@ func _ready() -> void:
 	noise.fractal_octaves = 4
 	detail.seed = 11
 	detail.frequency = 0.05
+	_define_landmarks()
 	_generate_heights()
 	_carve_caves()
+	for key in landmarks:
+		var lm: Dictionary = landmarks[key]
+		lm.pos.y = get_height(lm.pos.x, lm.pos.z)
 	_build_chunks()
 	_build_collision()
 	_build_water()
 	_build_bounds()
 	_build_cave_roofs()
+	_build_water_discs()
 
 
 # --- shape of the valley -----------------------------------------------------
@@ -83,7 +90,86 @@ func _sample(x: float, z: float) -> float:
 	# closed ends north and south
 	var ed := absf(z) + _wall_offset(z + 300.0) * 0.5
 	h += smoothstep(END_Z - 10.0, END_Z + 20.0, ed) * 55.0
+	return _carve_landmarks(x, z, h)
+
+
+# --- landmarks -----------------------------------------------------------------
+
+func _define_landmarks() -> void:
+	var z := -(END_Z - 8.0)
+	landmarks["falls"] = {"name": "The Falls", "pos": Vector3(river_x(z), 0, z), "level": _base_water(z) - 0.3, "radius": 13.0}
+	z = 195.0
+	landmarks["lake"] = {"name": "Mirror Lake", "pos": Vector3(river_x(z) + 68.0, 0, z), "radius": 24.0, "level": _base_water(z) + 1.0}
+	z = 20.0
+	landmarks["ridge"] = {"name": "Lookout Ridge", "pos": Vector3(river_x(z) + 82.0, 0, z), "radius": 14.0}
+	z = -75.0
+	landmarks["swamp"] = {"name": "The Mire", "pos": Vector3(river_x(z) - 72.0, 0, z), "radius": 36.0, "level": _base_water(z) + 0.8}
+	z = 60.0
+	landmarks["bones"] = {"name": "Bone Field", "pos": Vector3(river_x(z) - 68.0, 0, z), "radius": 22.0}
+	for key in ["lake", "falls", "swamp"]:
+		var lm: Dictionary = landmarks[key]
+		var r: float = lm.radius * (0.72 if key == "swamp" else 1.0)
+		water_bodies.append({"pos": lm.pos, "radius": r, "level": lm.level, "kind": key})
+
+
+func _carve_landmarks(x: float, z: float, h: float) -> float:
+	# Mirror Lake: a bowl with shallow edges
+	var lk: Dictionary = landmarks.lake
+	var r := Vector2(x - lk.pos.x, z - lk.pos.z).length()
+	if r < lk.radius + 18.0:
+		var bed: float = lk.level - 2.6 + 2.6 * pow(clampf(r / lk.radius, 0.0, 1.0), 2.0)
+		h = lerpf(minf(bed, h), h, smoothstep(lk.radius - 3.0, lk.radius + 18.0, r))
+	# Lookout Ridge: a rocky mesa with one gentle ramp facing the river
+	var rg: Dictionary = landmarks.ridge
+	var v := Vector2(x - rg.pos.x, z - rg.pos.z)
+	if v.length() < 90.0:
+		var ramp := pow(maxf(cos(atan2(v.y, v.x) - PI), 0.0), 6.0)
+		var outer := 28.0 + 42.0 * ramp
+		h += smoothstep(outer, 12.0, v.length()) * 19.0 * (1.0 + noise.get_noise_2d(x * 4.0, z * 4.0) * 0.15)
+	# The Mire: flat, muddy ground with puddles poking through
+	var sw: Dictionary = landmarks.swamp
+	var rs := Vector2(x - sw.pos.x, z - sw.pos.z).length()
+	if rs < sw.radius:
+		var mud: float = sw.level + noise.get_noise_2d(x * 7.0, z * 7.0) * 1.1 - 0.12
+		h = lerpf(mud, h, smoothstep(sw.radius * 0.6, sw.radius, rs))
+	# plunge pool under The Falls
+	var fp: Dictionary = landmarks.falls
+	var rp := Vector2(x - fp.pos.x, z - fp.pos.z).length()
+	if rp < 22.0:
+		h = lerpf(fp.level - 2.4, h, smoothstep(9.0, 20.0, rp))
 	return h
+
+
+func _water_body(pos: Vector3, margin := 0.0) -> Dictionary:
+	for b in water_bodies:
+		if Vector2(pos.x - b.pos.x, pos.z - b.pos.z).length() < b.radius + margin:
+			return b
+	return {}
+
+
+## Lake, plunge pool or swamp (where trees and grass shouldn't grow).
+func is_wet_area(pos: Vector3, margin := 2.0) -> bool:
+	var b := _water_body(pos, margin)
+	return not b.is_empty() and b.kind != "swamp"
+
+
+func in_swamp(pos: Vector3) -> bool:
+	var sw: Dictionary = landmarks.swamp
+	return Vector2(pos.x - sw.pos.x, pos.z - sw.pos.z).length() < sw.radius * 0.8
+
+
+## Closest drinkable water spot (river bank or lake shore) to a position.
+func nearest_water(pos: Vector3) -> Vector3:
+	var rx := river_x(pos.z)
+	var side := signf(pos.x - rx) if pos.x != rx else 1.0
+	var best := Vector3(rx + side * (RIVER_HALF_WIDTH + 1.5), 0, pos.z)
+	var lk: Dictionary = landmarks.lake
+	var to_lake := Vector3(pos.x - lk.pos.x, 0, pos.z - lk.pos.z)
+	var shore: Vector3 = lk.pos + to_lake.normalized() * (lk.radius + 1.0)
+	if pos.distance_to(Vector3(shore.x, pos.y, shore.z)) < pos.distance_to(Vector3(best.x, pos.y, best.z)):
+		best = shore
+	best.y = get_height(best.x, best.z)
+	return best
 
 
 func _generate_heights() -> void:
@@ -173,11 +259,17 @@ func distance_to_river(pos: Vector3) -> float:
 
 
 func is_near_water(pos: Vector3, margin := 3.0) -> bool:
-	return distance_to_river(pos) < RIVER_HALF_WIDTH + margin and pos.y < water_level(pos.z) + 3.0
+	if distance_to_river(pos) < RIVER_HALF_WIDTH + margin and pos.y < water_level(pos.z) + 3.0:
+		return true
+	var b := _water_body(pos, margin)
+	return not b.is_empty() and pos.y < b.level + 3.0
 
 
 func is_in_water(pos: Vector3) -> bool:
-	return distance_to_river(pos) < RIVER_HALF_WIDTH and pos.y < water_level(pos.z)
+	if distance_to_river(pos) < RIVER_HALF_WIDTH and pos.y < water_level(pos.z):
+		return true
+	var b := _water_body(pos)
+	return not b.is_empty() and pos.y < b.level
 
 
 ## Inside the playable valley floor (not up the cliffs or outside).
@@ -262,8 +354,13 @@ func _ground_color(x: float, z: float, _h: float, normal: Vector3) -> Color:
 	var sand := 1.0 - smoothstep(10.0, 17.0, d + detail.get_noise_2d(x, z) * 3.0)
 	var dirt := clampf(noise.get_noise_2d(x * 4.0, z * 4.0) * 2.0 - 0.3, 0.0, 1.0) * 0.8
 	dirt = maxf(dirt, smoothstep(0.92, 0.8, normal.y) * 0.8)   # bare earth on slopes
+	var sw: Dictionary = landmarks.swamp
+	var swamp := 1.0 - smoothstep(sw.radius * 0.6, sw.radius, Vector2(x - sw.pos.x, z - sw.pos.z).length())
+	dirt = maxf(dirt, swamp)
+	forest *= 1.0 - swamp * 0.7
 	var grass := 1.0
 	grass *= 1.0 - forest
+	grass *= 1.0 - swamp * 0.8
 	var c := Color(grass, forest, 0.0, dirt)
 	c = c.lerp(Color(0, 0, 1, 0), sand)
 	return c
@@ -382,3 +479,33 @@ func _build_cave_roofs() -> void:
 		l.light_energy = 0.3
 		l.omni_range = 18.0
 		add_child(l)
+
+
+## Flat water surfaces for the lake, the plunge pool and the swamp puddles.
+func _build_water_discs() -> void:
+	var river_mat: ShaderMaterial = water_mesh.material_override
+	var swamp_mat := river_mat.duplicate() as ShaderMaterial
+	swamp_mat.set_shader_parameter("shallow_color", Vector3(0.22, 0.24, 0.12))
+	swamp_mat.set_shader_parameter("deep_color", Vector3(0.08, 0.09, 0.04))
+	swamp_mat.set_shader_parameter("flow_speed", 0.005)
+	var still_mat := river_mat.duplicate() as ShaderMaterial
+	still_mat.set_shader_parameter("flow_speed", 0.01)
+	for b in water_bodies:
+		var r: float = b.radius + (6.0 if b.kind != "swamp" else 10.0)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_normal(Vector3.UP)
+		var segs := 40
+		for i in segs:
+			var a0 := TAU * i / segs
+			var a1 := TAU * (i + 1) / segs
+			st.add_vertex(Vector3.ZERO)
+			st.add_vertex(Vector3(cos(a1), 0, sin(a1)) * r)
+			st.add_vertex(Vector3(cos(a0), 0, sin(a0)) * r)
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = swamp_mat if b.kind == "swamp" else still_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(b.pos.x, b.level, b.pos.z)
+		mi.name = "Water_" + b.kind
+		add_child(mi)

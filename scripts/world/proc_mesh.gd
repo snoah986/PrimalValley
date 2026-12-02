@@ -324,3 +324,62 @@ static func log_mesh() -> ArrayMesh:
 	st.generate_tangents()
 	var mesh := _commit_surfaces([[st, bark_mat()]])
 	return mesh
+
+
+## A tube from a to b (for branches and bones).
+static func _tube(st: SurfaceTool, a: Vector3, b: Vector3, r0: float, r1: float, sides: int, color := Color.WHITE) -> void:
+	var axis := (b - a).normalized()
+	var basis := Basis(Quaternion(Vector3.UP, axis))
+	var length := a.distance_to(b)
+	for i in sides:
+		var a0 := TAU * i / sides
+		var a1 := TAU * (i + 1) / sides
+		var d0 := basis * Vector3(cos(a0), 0, sin(a0))
+		var d1 := basis * Vector3(cos(a1), 0, sin(a1))
+		var p := [a + d0 * r0, a + d1 * r0, b + d1 * r1, b + d0 * r1]
+		var n := [d0, d1, d1, d0]
+		var uv := [Vector2(float(i) / sides, length), Vector2(float(i + 1) / sides, length), Vector2(float(i + 1) / sides, 0), Vector2(float(i) / sides, 0)]
+		for k in [0, 2, 1, 0, 3, 2]:
+			st.set_normal(n[k])
+			st.set_uv(uv[k])
+			st.set_color(color)
+			st.add_vertex(p[k])
+
+
+## A dead, bare tree (swamps and old forest).
+static func dead_tree(seed_value := 7) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var st := _new_st()
+	var grey := Color(0.62, 0.6, 0.58)
+	_tube(st, Vector3.ZERO, Vector3(0.3, 9.0, 0.1), 0.32, 0.05, 7, grey)
+	for i in 6:
+		var y := rng.randf_range(3.0, 8.0)
+		var base := Vector3(0.3 * y / 9.0, y, 0.1 * y / 9.0)
+		var a := rng.randf() * TAU
+		var dir := Vector3(cos(a), rng.randf_range(0.3, 0.9), sin(a)).normalized()
+		_tube(st, base, base + dir * rng.randf_range(1.2, 2.8), 0.1 * (1.0 - y / 11.0), 0.02, 5, grey)
+	st.generate_tangents()
+	return _commit_surfaces([[st, bark_mat()]])
+
+
+## A big old bone lying on the ground.
+static func bone_piece() -> ArrayMesh:
+	var st := _new_st()
+	_tube(st, Vector3(-0.9, 0.12, 0), Vector3(0.9, 0.12, 0), 0.11, 0.09, 8)
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.18
+	sphere.height = 0.3
+	sphere.radial_segments = 8
+	sphere.rings = 4
+	var arr := sphere.get_mesh_arrays()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	for c in [Vector3(-0.95, 0.14, 0.05), Vector3(-0.95, 0.14, -0.08), Vector3(0.95, 0.13, 0.0)]:
+		for i in idx:
+			st.set_normal(norms[i])
+			st.set_uv(Vector2.ZERO)
+			st.set_color(Color.WHITE)
+			st.add_vertex(verts[i] + c)
+	return _commit_surfaces([[st, Creature.skin_for(Color(0.85, 0.8, 0.68))]])

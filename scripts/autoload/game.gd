@@ -24,6 +24,7 @@ const MILESTONES := [
 	["face_king", "Face the king", "Look a Tyrannosaurus in the eye - and live."],
 	["tribe_of_5", "Tribe of five", "Grow your tribe to 5 people (including you)."],
 	["survive_dry", "Survive the dry season", "Reach day 13 with your tribe alive."],
+	["explorer", "Valley explorer", "Find all five landmarks: The Falls, Mirror Lake, Lookout Ridge, The Mire and the Bone Field."],
 ]
 
 const NAMES := ["Aru", "Bena", "Kesh", "Mira", "Tolo", "Ysa", "Dren", "Lio", "Sato", "Neva", "Oren", "Pell"]
@@ -49,6 +50,10 @@ var time_scale := 1.0
 var wind_dir := Vector3(1, 0, 0.3).normalized()
 var player_name := "You"
 var ui_open := false
+var weather := "clear"
+var rain := 0.0               # 0..1 how hard it's raining
+var cloud := 0.0              # 0..1 cloud cover
+var landmarks_found := {}
 var pending_load = null       # save data to restore when the game scene starts (not cleared by reset)
 var has_camp := false
 var camp_pos := Vector3.ZERO
@@ -79,6 +84,10 @@ func reset() -> void:
 	day = 1
 	time_scale = 1.0
 	player_name = "You"
+	weather = "clear"
+	rain = 0.0
+	cloud = 0.0
+	landmarks_found.clear()
 	ui_open = false
 	has_camp = false
 	_used_names.clear()
@@ -222,6 +231,9 @@ func count_structures(kind: String) -> int:
 
 
 func fire_near(pos: Vector3, radius: float) -> bool:
+	# a burning torch counts as a small fire
+	if player != null and player.alive and player.torch_lit() and player.global_position.distance_to(pos) < minf(radius, 7.0):
+		return true
 	for s in structures:
 		if is_instance_valid(s) and s.kind == "campfire" and s.lit and s.global_position.distance_to(pos) < radius:
 			return true
@@ -239,7 +251,7 @@ func storage_take(item: String, n: int) -> int:
 	return got
 
 
-const FOODS := {"cooked_meat": 40.0, "berries": 10.0, "raw_meat": 15.0}
+const FOODS := {"skewer": 60.0, "cooked_meat": 40.0, "berries": 10.0, "raw_meat": 15.0}
 
 ## Takes one food item from camp storage. Returns how much hunger it restores (0 if none).
 func take_food_from_storage() -> float:
@@ -292,7 +304,8 @@ func _setup_input() -> void:
 		"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C],
 		"interact": [KEY_E], "eat": [KEY_F], "inventory": [KEY_TAB, KEY_I],
 		"tribe": [KEY_J], "milestones": [KEY_M], "help": [KEY_H],
-		"slot1": [KEY_1], "slot2": [KEY_2], "slot3": [KEY_3],
+		"slot1": [KEY_1], "slot2": [KEY_2], "slot3": [KEY_3], "slot4": [KEY_4], "slot5": [KEY_5],
+		"drink": [KEY_Q], "bandage": [KEY_B],
 		"fast_time": [KEY_F4],
 	}
 	for action in keys:
@@ -309,3 +322,11 @@ func _setup_input() -> void:
 		var mb := InputEventMouseButton.new()
 		mb.button_index = mouse[action]
 		InputMap.action_add_event(action, mb)
+
+
+func discover_landmark(key: String, title: String) -> void:
+	landmarks_found[key] = true
+	notify("Discovered: %s  (%d/5)" % [title, landmarks_found.size()])
+	Sfx.play_ui("chime", -6.0, 0.8)
+	if landmarks_found.size() >= 5:
+		complete("explorer")

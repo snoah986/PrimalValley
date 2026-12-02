@@ -72,12 +72,15 @@ func save() -> bool:
 			"seen_species": Game.seen_species, "camp_storage": Game.camp_storage,
 			"has_camp": Game.has_camp, "camp_pos": _v(Game.camp_pos),
 			"player_name": Game.player_name, "used_names": Game._used_names,
+			"weather": Game.weather, "landmarks_found": Game.landmarks_found,
 		},
 		"player": {
 			"name": p.display_name, "pos": _v(p.global_position), "yaw": p.rotation.y,
 			"pitch": p.head.rotation.x, "health": p.survival.health, "hunger": p.survival.hunger,
 			"thirst": p.survival.thirst, "stamina": p.survival.stamina,
 			"inventory": p.inventory, "equipped": p.equipped,
+			"bleeding": p.survival.bleeding, "leg": p.survival.leg,
+			"water": p.water, "torch_fuel": p.torch_fuel,
 		},
 		"structures": [],
 		"fields": {},
@@ -152,6 +155,10 @@ func apply(main: Node, data: Dictionary) -> void:
 		Game.camp_storage[k] = int(g.camp_storage[k])
 	Game.player_name = g.player_name
 	Game._used_names = g.used_names
+	Game.landmarks_found = g.get("landmarks_found", {})
+	var weather = main.get_node_or_null("Weather")
+	if weather != null:
+		weather.set_state(g.get("weather", "clear"), true)
 	Game.has_camp = true   # stops "camp established" messages while structures are rebuilt
 	for s in data.structures:
 		var st: Node3D = Recipes.make_structure(s.kind)
@@ -194,6 +201,10 @@ func apply(main: Node, data: Dictionary) -> void:
 	p.inventory = {}
 	for k in pd.inventory:
 		p.inventory[k] = int(pd.inventory[k])
+	p.survival.bleeding = pd.get("bleeding", 0.0)
+	p.survival.leg = pd.get("leg", 0.0)
+	p.water = int(pd.get("water", 0))
+	p.torch_fuel = pd.get("torch_fuel", 0.0)
 	p.equip(pd.equipped)
 	Game.tribe_changed.emit()
 	Game.notify("Game loaded - day %d." % Game.day)

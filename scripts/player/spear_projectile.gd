@@ -2,7 +2,8 @@ class_name SpearProjectile
 extends Node3D
 ## A thrown spear. Flies with gravity, damages what it hits, then lies there to be picked up.
 
-const DAMAGE := 45.0
+var damage := 45.0
+var item := "spear"
 var velocity := Vector3.ZERO
 var thrower: Node = null
 var flying := true
@@ -16,6 +17,12 @@ func _ready() -> void:
 	m.albedo_color = Color(0.45, 0.33, 0.2)
 	mi.material_override = m
 	add_child(mi)
+	var tip := MeshInstance3D.new()
+	tip.mesh = Creature.cone(0.05, 0.0, 0.22)
+	tip.position = Vector3(0, 0, -1.0)
+	tip.rotation.x = -PI * 0.5
+	tip.material_override = Creature.material_for(Color(0.2, 0.2, 0.22) if item == "flint_spear" else Color(0.45, 0.44, 0.42))
+	add_child(tip)
 
 
 func _physics_process(delta: float) -> void:
@@ -32,7 +39,7 @@ func _physics_process(delta: float) -> void:
 	if not hit.is_empty():
 		var c: Object = hit.collider
 		if c is Creature and c.alive:
-			c.take_damage(DAMAGE, thrower)
+			c.take_damage(damage, thrower)
 			Game.notify("Hit!")
 		_land(hit.position)
 		return
@@ -51,7 +58,7 @@ func _land(pos: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = Game.L_GATHER
 	body.collision_mask = 0
-	body.set_meta("pickup", "spear")
+	body.set_meta("pickup", item)
 	var cs := CollisionShape3D.new()
 	var s := SphereShape3D.new()
 	s.radius = 0.6

@@ -12,6 +12,7 @@ var bars := {}
 var info: Label
 var prompt_label: Label
 var hotbar: Label
+var status: Label
 var messages: VBoxContainer
 var panel: PanelContainer
 var panel_box: VBoxContainer
@@ -90,6 +91,14 @@ func _build() -> void:
 		stats.add_child(row)
 		bars[b[0]] = pb
 
+	status = Label.new()
+	status.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	status.position = Vector2(20, -222)
+	status.size = Vector2(500, 28)
+	_style(status, 18)
+	status.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
+	add_child(status)
+
 	info = Label.new()
 	info.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	info.position = Vector2(-360, 12)
@@ -161,6 +170,16 @@ func _process(delta: float) -> void:
 		mat.set_shader_parameter("fear", f)
 		mat.set_shader_parameter("pulse", p.fear.pulse)
 	prompt_label.text = p.prompt
+	var st: Array = []
+	if p.survival.bleeding > 0.0:
+		st.append("BLEEDING (B: bandage)")
+	if p.survival.leg > 0.0:
+		st.append("Hurt leg")
+	if p.survival.hunger < 15.0:
+		st.append("Starving")
+	if p.survival.thirst < 15.0:
+		st.append("Parched")
+	status.text = "   ".join(st)
 	_refresh -= delta
 	if _refresh <= 0.0:
 		_refresh = 0.25
@@ -172,6 +191,7 @@ func _update_info(p: Node) -> void:
 	var h := int(Game.time_of_day)
 	var m := int((Game.time_of_day - h) * 60.0)
 	var season := "Dry season" if Game.is_dry_season() else "Wet season"
+	season += "  -  " + {"clear": "Clear", "cloudy": "Cloudy", "rain": "Rain", "storm": "Thunderstorm"}[Game.weather]
 	var w := Game.wind_dir
 	var world_angle := atan2(w.x, -w.z)
 	var cam_fwd: Vector3 = -p.camera.global_basis.z
@@ -186,13 +206,13 @@ func _update_info(p: Node) -> void:
 
 func _update_hotbar(p: Node) -> void:
 	var parts: Array = []
-	var names := {"hands": "Hands", "stone_axe": "Axe", "spear": "Spear"}
+	var names := {"hands": "Hands", "stone_axe": "Axe", "spear": "Spear", "flint_spear": "Flint spear", "torch": "Torch"}
 	var i := 1
 	for t in p.TOOLS:
 		var have: bool = t == "hands" or p.inventory.get(t, 0) > 0
 		var label: String = "[%d] %s" % [i, names[t]]
-		if t == "spear" and have:
-			label += " x%d" % p.inventory.spear
+		if t in ["spear", "flint_spear", "torch"] and have:
+			label += " x%d" % p.inventory[t]
 		if not have:
 			label = "[%d] -" % i
 		if t == p.equipped:
@@ -200,7 +220,14 @@ func _update_hotbar(p: Node) -> void:
 		parts.append(label)
 		i += 1
 	var noise_txt := "quiet" if p.noise < 0.2 else ("loud" if p.noise > 0.7 else "normal")
-	hotbar.text = "    ".join(parts) + "        Noise: " + noise_txt
+	var extra := ""
+	if p.inventory.get("waterskin", 0) > 0:
+		extra += "    Water %d/%d (Q)" % [p.water, p.WATERSKIN_MAX]
+	if p.inventory.get("bandage", 0) > 0:
+		extra += "    Bandages %d (B)" % p.inventory.bandage
+	if p.equipped == "torch":
+		extra += "    Torch %d%%" % int(100.0 * p.torch_fuel / p.TORCH_TIME)
+	hotbar.text = "   ".join(parts) + "      Noise: " + noise_txt + extra
 
 
 func _on_message(text: String) -> void:
@@ -334,11 +361,22 @@ func _fill_inventory() -> void:
 			if Game.camp_storage[k] > 0:
 				st.append("%s: %d" % [Recipes.ITEM_NAMES.get(k, k), Game.camp_storage[k]])
 		_text("Camp storage (usable here): " + (", ".join(st) if not st.is_empty() else "empty"), 16, Color(0.7, 0.9, 0.7))
-	_text("Food: F eats (cooked meat > berries > raw meat).", 16, Color(0.8, 0.8, 0.8))
+	_text("F eats the best food you carry (skewer > cooked meat > berries > raw meat).", 16, Color(0.8, 0.8, 0.8))
+	var use := HBoxContainer.new()
+	panel_box.add_child(use)
+	_button("Eat (F)", func():
+		p.eat_best()
+		_open("inventory"), true, use)
+	_button("Drink waterskin (Q)", func():
+		p.drink_waterskin()
+		_open("inventory"), p.inventory.get("waterskin", 0) > 0 and p.water > 0, use)
+	_button("Bandage (B)", func():
+		p.use_bandage()
+		_open("inventory"), p.inventory.get("bandage", 0) > 0, use)
 	_title("Craft")
 	for id in Recipes.RECIPES:
 		var r: Dictionary = Recipes.RECIPES[id]
-		var ok := Recipes.can_afford(id, p.inventory, near)
+		var ok: bool = Recipes.can_afford(id, p.inventory, near) and (not r.get("needs_fire", false) or Game.fire_near(p.global_position, 4.0))
 		var row := HBoxContainer.new()
 		panel_box.add_child(row)
 		var b := _button("%s  (%s)" % [r.name, Recipes.cost_text(id)], func(): _craft(id), ok, row)

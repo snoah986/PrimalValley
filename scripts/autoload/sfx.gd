@@ -30,6 +30,9 @@ func _ready() -> void:
 	sounds["river"] = _make(3.0, _river, true)
 	sounds["bird"] = _make(0.6, _bird)
 	sounds["cricket"] = _make(0.5, _cricket)
+	sounds["rain"] = _make(4.0, _rain, true)
+	sounds["waterfall"] = _make(4.0, _waterfall, true)
+	sounds["thunder"] = _make(4.5, _thunder)
 	for i in 24:
 		var p := AudioStreamPlayer3D.new()
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
@@ -206,3 +209,28 @@ func _bird(t: float, l: float) -> float:
 func _cricket(t: float, _l: float) -> float:
 	var pulse := 1.0 if fmod(t * 28.0, 1.0) < 0.5 and fmod(t * 2.5, 1.0) < 0.6 else 0.0
 	return sin(TAU * 4800.0 * t) * pulse * 0.18
+
+
+func _rain(t: float, _l: float) -> float:
+	var n := _noise()
+	_lp += (n - _lp) * 0.6
+	var drip := 0.0
+	if randf() < 0.0015:
+		_lp2 = 1.0
+	_lp2 *= 0.993
+	drip = sin(t * 9000.0) * _lp2 * 0.25
+	return (n - _lp) * 0.35 + drip
+
+
+func _waterfall(t: float, l: float) -> float:
+	var n := _noise()
+	_lp += (n - _lp) * 0.08
+	var swell := 0.85 + 0.15 * sin(TAU * 2.0 * t / l)
+	return (_lp * 2.2 + n * 0.12) * swell
+
+
+func _thunder(t: float, l: float) -> float:
+	var crack := _noise() * _env(t, 0.0, 9.0) * 0.8
+	_lp += (_noise() - _lp) * 0.015
+	var rumble := _lp * 5.0 * (0.6 + 0.4 * sin(t * 7.0) * sin(t * 2.3)) * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(l * 0.4, l, t))
+	return crack + rumble

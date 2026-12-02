@@ -45,7 +45,10 @@ func add_fuel(amount := 120.0) -> void:
 
 
 func _process(delta: float) -> void:
-	fuel = maxf(fuel - delta * Game.time_scale, 0.0)
+	var rain_mult := 1.0
+	if Game.rain > 0.05 and Game.nearest_structure("shelter", global_position, 4.0) == null:
+		rain_mult += Game.rain * 2.0   # rain puts out fires that aren't under a shelter
+	fuel = maxf(fuel - delta * Game.time_scale * rain_mult, 0.0)
 	lit = fuel > 0.0
 	flame.visible = lit
 	light.visible = lit

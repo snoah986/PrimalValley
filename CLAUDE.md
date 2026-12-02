@@ -61,7 +61,7 @@ The first face-to-face sight of a large dinosaur should cause real dread:
 
 ## Next updates (agreed plan, in this order)
 1. DONE - Menus + saving: main menu (scenes/main_menu.tscn, now the start scene), Esc pause menu (in HUD), settings (scripts/autoload/settings.gd -> user://settings.cfg), save/load one slot + 5-min autosave (scripts/autoload/save_game.gd -> user://save.json). Not saved: carcasses, thrown spears, pterosaurs.
-2. More gameplay: torch, waterskin, bandages, better spears, cooking recipes, rain/storms, injuries; landmarks (waterfall, lake, lookout ridge, swamp, bone field).
+2. DONE - More gameplay: torch (slot 5, light, scares small predators, visible at night), waterskin (Q), bandage (B), flint spear (slot 4), meat skewer (needs lit fire); new materials flint (rocks), hide (butchering), bone (Bone Field). Injuries: bleeding + hurt leg (scripts/player/survival.gd). Weather: clear/cloudy/rain/storm (scripts/world/weather.gd) - rain dulls dino hearing/smell, drains fires/torches, wets ground. Landmarks (terrain shapes in valley_terrain.gd, visuals in scripts/world/landmarks.gd): The Falls, Mirror Lake, Lookout Ridge, The Mire (slows you), Bone Field; "Valley explorer" milestone. Herds walk to water to drink.
 3. Real dinosaur models from Sketchfab (free licences only, credit in CREDITS.md). Needs the user's Sketchfab API token (request it with request_credential, never in chat).
 4. Real sounds from freesound.org (CC0/CC-BY, credit in CREDITS.md). Needs the user's freesound API key (same way).
 - Sounds are synthesised in code (scripts/autoload/sfx.gd) as placeholders, including ambience (wind, river, birds, insects).

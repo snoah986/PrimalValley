@@ -17,6 +17,7 @@ uniform sampler2D macro_noise : filter_linear_mipmap, repeat_enable;
 uniform float tile = 0.3;
 uniform float rock_tile = 0.06;
 global uniform float dryness;
+global uniform float wetness;
 uniform vec3 grass_tint : source_color = vec3(0.92, 1.0, 0.85);
 
 varying vec3 wpos;
@@ -79,8 +80,9 @@ void fragment() {
 		n_final = normalize(mix(n_ground, n_rock, rockw));
 	}
 	alb *= mix(0.78, 1.12, macro);
+	alb *= mix(1.0, 0.62, wetness);       // wet ground is darker...
 	ALBEDO = alb;
-	ROUGHNESS = 0.92;
+	ROUGHNESS = mix(0.92, 0.3, wetness);  // ...and shinier
 	SPECULAR = 0.3;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n_final, 0.0)).xyz);
 }

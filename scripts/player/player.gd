@@ -12,8 +12,11 @@ const STAND_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.0
 const EYE_OFFSET := 0.15
 const REACH := 3.5
-const TOOLS := ["hands", "stone_axe", "spear"]
-const TOOL_DAMAGE := {"hands": 6.0, "stone_axe": 18.0, "spear": 28.0}
+const TOOLS := ["hands", "stone_axe", "spear", "flint_spear", "torch"]
+const TOOL_DAMAGE := {"hands": 6.0, "stone_axe": 18.0, "spear": 28.0, "flint_spear": 40.0, "torch": 8.0}
+const THROWN := {"spear": 45.0, "flint_spear": 70.0}
+const TORCH_TIME := 300.0
+const WATERSKIN_MAX := 5
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -31,11 +34,16 @@ var noise := 0.1
 var diet := "omnivore"
 var crouching := false
 var speed := 0.0
+var bleeding := false   # predators smell blood from further away
 
 var inventory := {}
 var equipped := "hands"
 var prompt := ""
 var build_mode := ""
+var water := 0            # drinks in the waterskin
+var torch_fuel := 0.0     # seconds left on the burning torch
+var _torch_light: OmniLight3D
+var _rain_fill := 0.0
 var shake := 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _height := STAND_HEIGHT
@@ -88,6 +96,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		equip("stone_axe")
 	elif event.is_action_pressed("slot3"):
 		equip("spear")
+	elif event.is_action_pressed("slot4"):
+		equip("flint_spear")
+	elif event.is_action_pressed("slot5"):
+		equip("torch")
+	elif event.is_action_pressed("drink"):
+		drink_waterskin()
+	elif event.is_action_pressed("bandage"):
+		use_bandage()
 	elif event.is_action_pressed("interact"):
 		interact()
 	elif event.is_action_pressed("eat"):
@@ -114,13 +130,14 @@ func _physics_process(delta: float) -> void:
 	crouching = can_act and Input.is_action_pressed("crouch")
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if can_act else Vector2.ZERO
 	var moving := input.length() > 0.1
-	var sprinting := can_act and moving and not crouching and is_on_floor() and Input.is_action_pressed("sprint") and survival.stamina > 1.0
+	var hurt_leg := survival.leg > 0.0
+	var sprinting := can_act and moving and not crouching and not hurt_leg and is_on_floor() and Input.is_action_pressed("sprint") and survival.stamina > 1.0
 	if sprinting:
 		survival.drain_stamina(14.0 * delta * (1.0 + fear.fear))
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	elif can_act and Input.is_action_just_pressed("jump") and not crouching and survival.use_stamina(8.0 * (1.0 + fear.fear)):
+	elif can_act and Input.is_action_just_pressed("jump") and not crouching and not hurt_leg and survival.use_stamina(8.0 * (1.0 + fear.fear)):
 		velocity.y = jump_velocity
 
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
@@ -129,6 +146,10 @@ func _physics_process(delta: float) -> void:
 		spd *= 0.15
 	if Game.terrain != null and Game.terrain.is_in_water(global_position):
 		spd *= 0.6
+	elif Game.terrain != null and Game.terrain.in_swamp(global_position):
+		spd *= 0.75   # sucking mud
+	if hurt_leg:
+		spd *= 0.65
 	var accel := 12.0 if is_on_floor() else 3.0
 	velocity.x = lerpf(velocity.x, dir.x * spd, accel * delta)
 	velocity.z = lerpf(velocity.z, dir.z * spd, accel * delta)
@@ -138,7 +159,9 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and not _was_on_floor and fall_speed < -6.0:
 		_noise_boost = 0.6
 		if fall_speed < -11.0:
-			take_damage((-fall_speed - 11.0) * 6.0, null)
+			var dmg := (-fall_speed - 11.0) * 6.0
+			take_damage(dmg, null)
+			survival.injure(dmg, false, true)
 	_was_on_floor = is_on_floor()
 
 	# How loud are you? Dinosaurs hear you within (hearing range x noise).
@@ -148,6 +171,14 @@ func _physics_process(delta: float) -> void:
 	_noise_boost = maxf(_noise_boost - delta, 0.0)
 	noise = clampf(maxf(n, _noise_boost) + fear.panic_noise(), 0.0, 1.0)
 
+	bleeding = survival.bleeding > 0.0
+	_update_torch(delta)
+	# heavy rain slowly fills an open waterskin
+	if Game.rain > 0.5 and inventory.get("waterskin", 0) > 0 and water < WATERSKIN_MAX:
+		_rain_fill += delta
+		if _rain_fill > 30.0:
+			_rain_fill = 0.0
+			water += 1
 	_attack_cd -= delta
 	_update_crouch(delta)
 	_update_camera(delta)
@@ -211,7 +242,7 @@ func _prompt_for(hit: Dictionary) -> String:
 			var f: ResourceField = c.get_meta("field")
 			return "E: gather %s" % Recipes.ITEM_NAMES.get(f.item, f.item)
 		if c.has_meta("pickup"):
-			return "E: pick up spear"
+			return "E: pick up %s" % Recipes.ITEM_NAMES.get(c.get_meta("pickup"), "spear").to_lower()
 		if c is HumanNPC and c.alive:
 			return ("E: change job (%s)" % c.job) if c.in_tribe else "E: recruit %s (give 2 food)" % c.display_name
 		if c is Dino and not c.alive and c.meat_left > 0:
@@ -219,6 +250,8 @@ func _prompt_for(hit: Dictionary) -> String:
 		if c is Structure:
 			return c.prompt(self)
 	if _can_drink(hit):
+		if inventory.get("waterskin", 0) > 0 and water < WATERSKIN_MAX:
+			return "E: drink and fill waterskin"
 		return "E: drink"
 	return ""
 
@@ -243,10 +276,11 @@ func interact() -> void:
 			_gather(f, f.index_from_shape(hit.shape))
 			return
 		if c.has_meta("pickup"):
-			add_item("spear", 1)
+			var it: String = c.get_meta("pickup")
+			add_item(it, 1)
 			c.get_parent().queue_free()
 			if equipped == "hands":
-				equip("spear")
+				equip(it)
 			return
 		if c is HumanNPC and c.alive:
 			if c.in_tribe:
@@ -263,7 +297,11 @@ func interact() -> void:
 			c.meat_left -= take
 			add_item("raw_meat", take)
 			Sfx.play_ui("chop", -4.0, 0.8)
-			Game.notify("+%d raw meat" % take)
+			if randf() < 0.5:
+				add_item("hide", 1)
+				Game.notify("+%d raw meat, +1 hide" % take)
+			else:
+				Game.notify("+%d raw meat" % take)
 			return
 		if c is Structure:
 			c.interact(self)
@@ -272,20 +310,27 @@ func interact() -> void:
 		survival.drink(25.0)
 		Sfx.play_ui("drink", -4.0)
 		_noise_boost = 0.3
+		if inventory.get("waterskin", 0) > 0 and water < WATERSKIN_MAX:
+			water = WATERSKIN_MAX
+			Game.notify("Waterskin filled (%d drinks)." % water)
 
 
 func _gather(f: ResourceField, i: int) -> void:
 	if i < 0 or _attack_cd > 0.0:
 		return
 	_attack_cd = 0.5
-	var bonus := 2 if equipped == "stone_axe" and f.kind == "tree" else 1
+	var bonus := 2 if equipped == "stone_axe" and f.kind in ["tree", "log", "tree_fern", "dead_tree"] else 1
 	var got := f.harvest(i, bonus)
 	if got > 0:
 		add_item(f.item, got)
-		Sfx.play_ui("chop" if f.kind in ["tree", "rock"] else "eat", -6.0, randf_range(0.9, 1.1))
+		Sfx.play_ui("chop" if f.kind in ["tree", "rock", "log", "tree_fern", "dead_tree", "bone"] else "eat", -6.0, randf_range(0.9, 1.1))
 		_noise_boost = 0.45
 		_swing()
-		Game.notify("+%d %s" % [got, Recipes.ITEM_NAMES.get(f.item, f.item)])
+		var msg := "+%d %s" % [got, Recipes.ITEM_NAMES.get(f.item, f.item)]
+		if f.kind == "rock" and randf() < 0.35:
+			add_item("flint", 1)
+			msg += ", +1 flint!"
+		Game.notify(msg)
 
 
 func attack() -> void:
@@ -307,14 +352,17 @@ func attack() -> void:
 
 
 func throw_spear() -> void:
-	if equipped != "spear" or inventory.get("spear", 0) <= 0 or _attack_cd > 0.0:
+	if not THROWN.has(equipped) or inventory.get(equipped, 0) <= 0 or _attack_cd > 0.0:
 		return
 	if not survival.use_stamina(10.0):
 		return
 	_attack_cd = 0.8
-	inventory.spear -= 1
+	var kind := equipped
+	inventory[kind] -= 1
 	var s := SpearProjectile.new()
 	s.thrower = self
+	s.item = kind
+	s.damage = THROWN[kind]
 	# fear makes your aim shaky
 	var spread := deg_to_rad(fear.fear * 6.0)
 	var dir := -camera.global_basis.z
@@ -324,12 +372,12 @@ func throw_spear() -> void:
 	s.global_position = camera.global_position + dir * 0.8
 	Sfx.play_ui("whoosh", -2.0)
 	_noise_boost = 0.5
-	if inventory.spear <= 0:
+	if inventory[kind] <= 0:
 		equip("hands")
 
 
 func eat_best() -> void:
-	var foods := [["cooked_meat", 40.0, 5.0], ["berries", 10.0, 5.0], ["raw_meat", 15.0, 0.0]]
+	var foods := [["skewer", 60.0, 10.0], ["cooked_meat", 40.0, 5.0], ["berries", 10.0, 5.0], ["raw_meat", 15.0, 0.0]]
 	for f in foods:
 		if inventory.get(f[0], 0) > 0:
 			inventory[f[0]] -= 1
@@ -350,11 +398,11 @@ func eat_best() -> void:
 
 func _take_food(n: int) -> bool:
 	var total := 0
-	for f in ["berries", "cooked_meat", "raw_meat"]:
+	for f in ["berries", "cooked_meat", "raw_meat", "skewer"]:
 		total += inventory.get(f, 0)
 	if total < n:
 		return false
-	for f in ["berries", "raw_meat", "cooked_meat"]:
+	for f in ["berries", "raw_meat", "cooked_meat", "skewer"]:
 		while n > 0 and inventory.get(f, 0) > 0:
 			inventory[f] -= 1
 			n -= 1
@@ -374,14 +422,19 @@ func craft(id: String) -> void:
 	if not Recipes.can_afford(id, inventory, near_stockpile()):
 		Game.notify("Not enough materials for %s." % r.name)
 		return
-	if r.type == "tool":
-		Recipes.spend(id, inventory, near_stockpile())
-		add_item(id, 1)
-		Game.complete("first_tool")
-		Game.notify("Crafted: %s" % r.name)
-		equip(id)
-	else:
+	if r.get("needs_fire", false) and not Game.fire_near(global_position, 4.0):
+		Game.notify("%s needs a lit campfire right next to you." % r.name)
+		return
+	if r.type == "structure":
 		start_build(id)
+		return
+	Recipes.spend(id, inventory, near_stockpile())
+	add_item(id, 1)
+	Game.notify("Crafted: %s" % r.name)
+	if id in ["stone_axe", "spear", "flint_spear"]:
+		Game.complete("first_tool")
+	if r.type == "tool":
+		equip(id)
 
 
 # --- tools in hand -----------------------------------------------------------
@@ -405,6 +458,9 @@ func _cycle_tool(step: int) -> void:
 func _update_hand() -> void:
 	for ch in hand.get_children():
 		ch.queue_free()
+	_torch_light = null
+	if equipped == "torch" and torch_fuel <= 0.0 and inventory.get("torch", 0) > 0:
+		torch_fuel = TORCH_TIME
 	var wood := Color(0.42, 0.3, 0.18)
 	var skin := Color(0.78, 0.6, 0.48)
 	var sleeve := Color(0.16, 0.2, 0.26)   # a modern jacket sleeve
@@ -417,9 +473,32 @@ func _update_hand() -> void:
 		"stone_axe":
 			_hand_mesh(Creature.box(Vector3(0.035, 0.5, 0.035)), Vector3(0, 0.18, -0.05), wood, Vector3(0.25, 0, 0))
 			_hand_mesh(Creature.box(Vector3(0.05, 0.11, 0.16)), Vector3(0, 0.4, -0.13), Color(0.45, 0.44, 0.42), Vector3(0.25, 0, 0))
-		"spear":
+		"spear", "flint_spear":
 			_hand_mesh(Creature.box(Vector3(0.03, 0.03, 1.6)), Vector3(0, 0.02, -0.45), wood)
-			_hand_mesh(Creature.cone(0.04, 0.0, 0.18), Vector3(0, 0.02, -1.33), Color(0.45, 0.44, 0.42), Vector3(-PI / 2, 0, 0))
+			var tip := Color(0.18, 0.18, 0.2) if equipped == "flint_spear" else Color(0.45, 0.44, 0.42)
+			_hand_mesh(Creature.cone(0.045 if equipped == "flint_spear" else 0.04, 0.0, 0.24 if equipped == "flint_spear" else 0.18), Vector3(0, 0.02, -1.35), tip, Vector3(-PI / 2, 0, 0))
+		"torch":
+			_hand_mesh(Creature.taper(0.025, 0.035, 0.5), Vector3(0, 0.2, -0.05), wood, Vector3(0.2, 0, 0))
+			_hand_mesh(Creature.taper(0.05, 0.04, 0.1), Vector3(0, 0.45, -0.1), Color(0.2, 0.15, 0.1), Vector3(0.2, 0, 0))
+			var flame := MeshInstance3D.new()
+			flame.mesh = Creature.cone(0.035, 0.0, 0.13)
+			flame.position = Vector3(0, 0.56, -0.12)
+			var fm := StandardMaterial3D.new()
+			fm.albedo_color = Color(1.0, 0.6, 0.2)
+			fm.emission_enabled = true
+			fm.emission = Color(1.0, 0.55, 0.15)
+			fm.emission_energy_multiplier = 4.0
+			fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			flame.material_override = fm
+			flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hand.add_child(flame)
+			_torch_light = OmniLight3D.new()
+			_torch_light.position = Vector3(0, 0.7, -0.1)
+			_torch_light.light_color = Color(1.0, 0.62, 0.32)
+			_torch_light.omni_range = 14.0
+			_torch_light.light_energy = 1.6
+			_torch_light.shadow_enabled = false
+			hand.add_child(_torch_light)
 
 
 func _hand_mesh(mesh: Mesh, pos: Vector3, color: Color, rot := Vector3.ZERO) -> void:
@@ -505,6 +584,7 @@ func take_damage(amount: float, from: Node) -> void:
 	Sfx.play_ui("hit", 0.0, 0.8)
 	if from != null:
 		fear.add(0.25)
+		survival.injure(amount, true)
 
 
 func _on_died() -> void:
@@ -522,6 +602,53 @@ func respawn_as(new_name: String, pos: Vector3) -> void:
 	survival.reset()
 	fear.reset()
 	inventory.clear()
+	water = 0
+	torch_fuel = 0.0
 	equip("hands")
 	alive = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# --- torch, waterskin, bandage ------------------------------------------------------
+
+func torch_lit() -> bool:
+	return alive and equipped == "torch" and torch_fuel > 0.0
+
+
+func _update_torch(delta: float) -> void:
+	if equipped != "torch":
+		return
+	torch_fuel -= delta * (1.0 + Game.rain * 2.0)   # rain makes it sputter out faster
+	if torch_fuel <= 0.0:
+		inventory["torch"] = maxi(inventory.get("torch", 0) - 1, 0)
+		if inventory.torch > 0:
+			torch_fuel = TORCH_TIME
+			Game.notify("Your torch burned out. You light a new one.")
+		else:
+			Game.notify("Your torch burned out.")
+			equip("hands")
+		return
+	if _torch_light != null:
+		_torch_light.light_energy = 1.6 * (0.85 + 0.15 * sin(_t * 13.0) * sin(_t * 7.7))
+
+
+func drink_waterskin() -> void:
+	if inventory.get("waterskin", 0) <= 0:
+		Game.notify("You don't have a waterskin. Craft one (Tab).")
+	elif water <= 0:
+		Game.notify("Your waterskin is empty. Fill it at the river or a lake (E).")
+	else:
+		water -= 1
+		survival.drink(20.0)
+		Sfx.play_ui("drink", -4.0)
+
+
+func use_bandage() -> void:
+	if inventory.get("bandage", 0) <= 0:
+		Game.notify("No bandages. Craft one from 3 fibre (Tab).")
+	elif not survival.bandage():
+		Game.notify("You don't need a bandage right now.")
+	else:
+		inventory.bandage -= 1
+		Game.notify("Bandaged.")
+		Sfx.play_ui("eat", -8.0, 1.4)

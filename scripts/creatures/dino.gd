@@ -108,7 +108,7 @@ func _sense() -> void:
 	var eye := global_position + Vector3.UP * (species.hip_height + size * 0.15)
 	var fwd := forward()
 	var cone := cos(deg_to_rad(species.sight_angle * 0.5))
-	var max_r := maxf(species.sight_range, maxf(species.hearing_range, species.smell_range))
+	var max_r := maxf(species.sight_range * 1.2, maxf(species.hearing_range, species.smell_range * 1.6))
 	var space := get_world_3d().direct_space_state
 	for c in Game.creatures:
 		if c == self or not is_instance_valid(c) or not c.alive:
@@ -123,6 +123,8 @@ func _sense() -> void:
 		var sr := species.sight_range
 		if night:
 			sr *= 0.45 if diet == "herbivore" else 0.75
+		if night and c.has_method("torch_lit") and c.torch_lit():
+			sr = species.sight_range * 1.2   # a torch in the dark is easy to spot
 		if c.crouching:
 			sr *= 0.6
 		if d < sr:
@@ -131,9 +133,10 @@ func _sense() -> void:
 				var q := PhysicsRayQueryParameters3D.create(eye, c.global_position + Vector3.UP * minf(c.size * 0.4, 1.5), Game.L_WORLD)
 				if space.intersect_ray(q).is_empty():
 					how = "sight"
-		if how == "" and d < species.hearing_range * float(c.noise):
+		if how == "" and d < species.hearing_range * float(c.noise) * (1.0 - 0.45 * Game.rain):
 			how = "hearing"
-		if how == "" and d < species.smell_range:
+		var smell := species.smell_range * (1.0 - 0.6 * Game.rain) * (1.6 if c.get("bleeding") else 1.0)
+		if how == "" and d < smell:
 			var from_c := Vector3(-to.x, 0.0, -to.z).normalized()
 			if from_c.dot(Game.wind_dir) > 0.5:
 				how = "smell"
@@ -330,7 +333,15 @@ func _choose_calm() -> void:
 		_change(S.SLEEP, randf_range(15.0, 30.0))
 		return
 	var r := randf()
-	if r < 0.4:
+	if r < 0.12 and is_leader():
+		# go for a drink - the whole herd follows the leader
+		var w: Vector3 = Game.terrain.nearest_water(global_position)
+		if w.distance_to(global_position) < 140.0:
+			home = w
+			move_target = w
+			_change(S.WANDER, 40.0)
+			return
+	if r < 0.45:
 		_change(S.GRAZE, randf_range(5.0, 12.0))
 	elif r < 0.85:
 		move_target = _herd_spot(species.roam_radius * 0.25)

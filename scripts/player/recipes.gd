@@ -8,6 +8,16 @@ const RECIPES := {
 		"desc": "Chops trees twice as fast. Better weapon than fists."},
 	"spear": {"name": "Spear", "cost": {"wood": 2, "stone": 1, "fiber": 1}, "type": "tool",
 		"desc": "Stab (left click) or throw (right click). Pick it back up after throwing."},
+	"flint_spear": {"name": "Flint spear", "cost": {"wood": 2, "flint": 2, "fiber": 2}, "type": "tool",
+		"desc": "Sharper and deadlier than a plain spear. Flint comes from rocks by chance."},
+	"torch": {"name": "Torch", "cost": {"wood": 1, "fiber": 2}, "type": "tool",
+		"desc": "Light in the dark (slot 5). Burns ~5 min. Small predators keep away - but at night they can see it from afar."},
+	"waterskin": {"name": "Waterskin", "cost": {"hide": 2, "bone": 1, "fiber": 2}, "type": "item",
+		"desc": "Holds 5 drinks. Fill it at water (E), drink with Q. Rain fills it too. Hide from butchering, bone from the Bone Field."},
+	"bandage": {"name": "Bandage", "cost": {"fiber": 3}, "type": "item",
+		"desc": "Press B: stops bleeding, helps a hurt leg heal, restores a little health."},
+	"skewer": {"name": "Meat skewer", "cost": {"raw_meat": 2, "berries": 1, "wood": 1}, "type": "item", "needs_fire": true,
+		"desc": "Cook at a lit campfire. Very filling (+60 food, +10 water)."},
 	"campfire": {"name": "Campfire", "cost": {"wood": 4, "stone": 3}, "type": "structure",
 		"desc": "Light, warmth, cooking. Predators avoid it. Needs wood to keep burning."},
 	"shelter": {"name": "Lean-to shelter", "cost": {"wood": 8, "fiber": 6}, "type": "structure",
@@ -19,6 +29,8 @@ const RECIPES := {
 const ITEM_NAMES := {
 	"wood": "Wood", "stone": "Stone", "fiber": "Fibre", "berries": "Berries",
 	"raw_meat": "Raw meat", "cooked_meat": "Cooked meat", "stone_axe": "Stone axe", "spear": "Spear",
+	"flint": "Flint", "hide": "Hide", "bone": "Bone", "torch": "Torch", "waterskin": "Waterskin",
+	"bandage": "Bandage", "skewer": "Meat skewer", "flint_spear": "Flint spear",
 }
 
 
