@@ -1,0 +1,60 @@
+# Project: Dino-era human survival game (working title: PRIMAL VALLEY)
+
+## Who I am
+- I can't code. Do all the coding, and after every change tell me exactly how to test it in Godot (which scene to open, what to press, what I should see).
+- Keep explanations short and in plain English.
+- After each feature that works, remind me to commit with git.
+
+## Tech
+- Engine: Godot 4 (latest stable), GDScript only, Forward+ renderer.
+- Hardware: Lenovo Legion Go 1 (Ryzen Z1 Extreme, integrated 780M graphics, 16 GB shared RAM), docked to a 4K monitor.
+- Input: keyboard + mouse.
+- Performance is a hard rule: target 60 fps. Render internally at about 1080p or lower and upscale to 4K with FSR 2. Use LODs, occlusion culling, MultiMesh for foliage, and limited dynamic shadows. Never add a feature that drops below 45 fps without telling me first.
+- Keep scenes, scripts and data as text (.tscn, .gd, .tres) so you can edit them directly.
+
+## The game
+- First-person. A modern-feeling human dropped into a dinosaur-era valley.
+- Setting: mostly grounded and scientifically plausible, with "lost world" freedom to mix species from different periods.
+- World: one small hand-crafted valley (about 1–2 km) with river, forest, plains, cliffs and caves.
+- Structure: sandbox with milestone goals (e.g. first fire, first shelter, tribe of 5, survive the dry season).
+- Survival: moderate. Hunger, thirst, health and stamina. Forgiving, not brutal.
+- Tribe: recruit other humans and assign jobs (gather, hunt, guard, build).
+- Death: you continue as any adult tribe member you choose. If the tribe is gone, game over.
+
+## Dinosaur AI (core feature)
+- Food chain: predators hunt herbivores and each other without the player.
+- Herds and packs: herbivores herd, raptor packs flank.
+- Senses: sight cones, hearing radius (player noise level) and smell carried by the wind. Stealth matters.
+- Territory: nests and lairs that dinosaurs defend.
+- Build the AI as simple state machines (idle, wander, graze, alert, flee, stalk, chase, attack, defend nest). Keep it cheap: update far-away dinosaurs less often.
+
+## Terror system (signature feature)
+The first face-to-face sight of a large dinosaur should cause real dread:
+- Freeze and tremble: brief movement lock or slowdown, heartbeat, heavy breathing, tunnel vision and blur.
+- Scale and sound: ground-shaking footsteps, camera shake scaled by size and distance, low roars.
+- Fear meter: builds with proximity, size and line of sight. High fear hurts aim, stamina and noise (panicked breathing gives you away). It fades slowly when safe, and familiarity with a species reduces it a little over time.
+- Tribe panic: tribe members can freeze, scream or scatter based on their own fear.
+
+## Assets
+- Free only: Sketchfab (check each model's licence and record credits in CREDITS.md), Poly Haven, Quixel Megascans via Fab, freesound.org.
+- Build every feature with placeholder shapes first, then swap in real models.
+
+## Build order (one slice at a time; don't jump ahead)
+1. First-person movement on test terrain, with FSR and an fps counter
+2. Hunger, thirst, stamina, health, and a day/night cycle
+3. One herbivore with wander, graze and flee
+4. One predator with senses (sight, hearing, smell) and stalk/chase/attack
+5. Terror system and fear meter
+6. Gathering, crafting (stone tools, spear, fire), inventory
+7. Shelter and camp
+8. Tribe members with jobs and panic behaviour
+9. Death leading to playing as a tribe member
+10. Herds, packs, food chain, territory
+11. Milestone goals
+12. Real valley terrain, real assets, performance pass
+
+## Progress (status notes for future sessions)
+- Slices 1-11 built with placeholder shapes and tested headlessly in Godot 4.5.1.
+- Slice 12 partly done: procedural 1 km valley (river, forest north, plains south, cliffs, 2 caves) stands in for the hand-crafted one. Still to do: real models/sounds (Sketchfab/Poly Haven/freesound), baked occluders, LODs on real meshes, a real performance pass on the Legion Go.
+- Sounds are synthesised in code (scripts/autoload/sfx.gd) as placeholders.
+- Code map: scripts/autoload (Game state, Sfx), scripts/world (terrain, foliage, day/night, spawner), scripts/creatures (Species data, Creature base, Dino AI, HumanNPC tribe), scripts/player (player, survival, fear, recipes, spear), scripts/structures, scripts/ui (HUD). Dinosaur stats live in data/species/*.tres.
