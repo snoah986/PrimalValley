@@ -15,7 +15,7 @@
 ## The game
 - First-person. A modern-feeling human dropped into a dinosaur-era valley.
 - Setting: mostly grounded and scientifically plausible, with "lost world" freedom to mix species from different periods.
-- World: one small hand-crafted valley (about 1–2 km) with river, forest, plains, cliffs and caves.
+- World: one small, dense valley (about 300 m x 600 m, user's choice: small and full of life beats big and empty) with river, forest, plains, cliffs and caves.
 - Structure: sandbox with milestone goals (e.g. first fire, first shelter, tribe of 5, survive the dry season).
 - Survival: moderate. Hunger, thirst, health and stamina. Forgiving, not brutal.
 - Tribe: recruit other humans and assign jobs (gather, hunt, guard, build).
@@ -56,6 +56,13 @@ The first face-to-face sight of a large dinosaur should cause real dread:
 ## Progress (status notes for future sessions)
 - Slices 1-11 built with placeholder shapes and tested headlessly in Godot 4.5.1.
 - Slice 12 partly done. Valley shrunk on user request to ~300 m x 600 m (denser, less empty); procedural, stands in for a hand-crafted one. Ground/bark/rock use Poly Haven CC0 textures (assets/textures). Plants/rocks are lightweight procedural meshes (scripts/world/proc_mesh.gd) with wind shaders; Poly Haven plant models were too heavy (millions of polys). Graphics presets on F6 (scripts/world/graphics.gd). Still to do: real dinosaur models/sounds (Sketchfab/freesound), baked occluders, a real performance pass on the Legion Go.
-- First PC test (1080p screen): 60 fps locked at FSR Performance before the visual upgrade. Game now defaults to FSR Quality on screens 1440p or smaller.
+- First PC test (1080p screen): 60 fps locked at FSR Performance before the visual upgrade. Game now defaults to FSR Quality on screens 1440p or smaller. After the visual upgrade (v2) the user reports smooth 55-60 fps.
+- Repo: github.com/snoah986/PrimalValley (branch main). User pulls updates with `git pull` in C:/Games/PrimalValley (Git Bash).
+
+## Next updates (agreed plan, in this order)
+1. Menus + saving: start menu, pause menu (Esc), settings (mouse sensitivity, volume, graphics, FSR), save/load (player, inventory, tribe, structures, time/day, milestones, familiarity).
+2. More gameplay: torch, waterskin, bandages, better spears, cooking recipes, rain/storms, injuries; landmarks (waterfall, lake, lookout ridge, swamp, bone field).
+3. Real dinosaur models from Sketchfab (free licences only, credit in CREDITS.md). Needs the user's Sketchfab API token (request it with request_credential, never in chat).
+4. Real sounds from freesound.org (CC0/CC-BY, credit in CREDITS.md). Needs the user's freesound API key (same way).
 - Sounds are synthesised in code (scripts/autoload/sfx.gd) as placeholders, including ambience (wind, river, birds, insects).
 - Code map: scripts/autoload (Game state, Sfx), scripts/world (terrain, foliage, day/night, spawner), scripts/creatures (Species data, Creature base, Dino AI, HumanNPC tribe), scripts/player (player, survival, fear, recipes, spear), scripts/structures, scripts/ui (HUD). Dinosaur stats live in data/species/*.tres.
