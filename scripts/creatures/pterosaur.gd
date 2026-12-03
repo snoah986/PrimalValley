@@ -101,4 +101,4 @@ func _process(delta: float) -> void:
 	_call -= delta
 	if _call <= 0.0:
 		_call = randf_range(20.0, 60.0)
-		Sfx.play_at("screech", global_position, 4.0, 0.55, 220.0)
+		Sfx.play_at("ptero" if Sfx.sounds.has("ptero") else "screech", global_position, 4.0, randf_range(0.6, 0.75), 220.0)

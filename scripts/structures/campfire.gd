@@ -8,6 +8,7 @@ var fuel := MAX_FUEL
 var lit := true
 var light: OmniLight3D
 var flame: MeshInstance3D
+var crackle: AudioStreamPlayer3D
 var _t := 0.0
 
 
@@ -31,6 +32,15 @@ func _build() -> void:
 	light.light_energy = 2.0
 	light.shadow_enabled = false
 	add_child(light)
+	if Sfx.sounds.has("fire") and Sfx.is_loop("fire"):
+		crackle = AudioStreamPlayer3D.new()
+		crackle.stream = Sfx.sounds["fire"]
+		crackle.max_distance = 28.0
+		crackle.unit_size = 4.0
+		crackle.volume_db = -4.0
+		crackle.position = Vector3(0, 0.5, 0)
+		add_child(crackle)
+		crackle.play()
 	var cs := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
 	cyl.radius = 0.8
@@ -52,6 +62,8 @@ func _process(delta: float) -> void:
 	lit = fuel > 0.0
 	flame.visible = lit
 	light.visible = lit
+	if crackle != null and crackle.playing != lit:
+		crackle.playing = lit
 	if lit:
 		_t += delta
 		var flick := 0.85 + 0.15 * sin(_t * 13.0) * sin(_t * 7.3)

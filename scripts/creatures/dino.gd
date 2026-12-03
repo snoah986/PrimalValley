@@ -595,7 +595,8 @@ func _act_attack(dt: float) -> void:
 	stop(dt)
 	if attack_timer <= 0.0:
 		attack_timer = species.attack_cooldown * randf_range(0.85, 1.15)
-		Sfx.play_at("screech" if size < 5.0 else "hit", global_position + Vector3.UP, 0.0, randf_range(0.9, 1.1))
+		Sfx.play_at("hiss" if size < 5.0 else "growl", global_position + Vector3.UP, 0.0, randf_range(0.9, 1.1))
+		Sfx.play_at("hit", target.global_position + Vector3.UP, -4.0)
 		_open_jaw(0.5)
 		play_action("attack")
 		target.take_damage(species.attack_damage, self)

@@ -19,8 +19,16 @@ var _spike_cooldown := 0.0
 var _player: Node3D
 
 
+var _breath_player: AudioStreamPlayer
+
+
 func _ready() -> void:
 	_player = get_parent()
+	if Sfx.is_loop("breath") and Sfx.sounds.has("breath"):
+		_breath_player = AudioStreamPlayer.new()
+		_breath_player.stream = Sfx.sounds["breath"]
+		_breath_player.volume_db = -80.0
+		add_child(_breath_player)
 
 
 func reset() -> void:
@@ -118,7 +126,8 @@ func _first_sight(c: Dino, d: float) -> void:
 	freeze_time = 1.0 + 1.6 * strength
 	fear = maxf(fear, 0.55 + 0.45 * strength)
 	_player.add_shake(0.3 * strength)
-	Sfx.play_ui("breath", 0.0, 1.1)
+	if _breath_player == null:
+		Sfx.play_ui("breath", 0.0, 1.1)
 	var article := "An" if sp.display_name[0] in "AEIOU" else "A"
 	Game.notify("%s %s. Your legs won't move..." % [article, sp.display_name])
 
@@ -126,13 +135,24 @@ func _first_sight(c: Dino, d: float) -> void:
 func _effects(delta: float) -> void:
 	pulse = maxf(pulse - delta * 3.0, 0.0)
 	if fear < 0.15:
+		if _breath_player != null and _breath_player.playing:
+			_breath_player.stop()
 		return
 	_beat -= delta
 	if _beat <= 0.0:
 		_beat = lerpf(1.1, 0.38, fear)
 		pulse = 1.0
 		Sfx.play_ui("heartbeat", lerpf(-22.0, 2.0, fear), lerpf(0.9, 1.15, fear))
-	if fear > 0.45:
+	if _breath_player != null:
+		# panicked breathing fades in with fear
+		var want := lerpf(-30.0, -2.0, clampf((fear - 0.4) / 0.6, 0.0, 1.0)) if fear > 0.4 else -80.0
+		_breath_player.volume_db = move_toward(_breath_player.volume_db, want, delta * 30.0)
+		_breath_player.pitch_scale = lerpf(1.0, 1.2, fear)
+		if want > -79.0 and not _breath_player.playing:
+			_breath_player.play()
+		elif _breath_player.volume_db <= -79.0 and _breath_player.playing:
+			_breath_player.stop()
+	elif fear > 0.45:
 		_breath -= delta
 		if _breath <= 0.0:
 			_breath = lerpf(2.0, 1.1, fear)

@@ -1,8 +1,15 @@
 extends Node
-## Placeholder sound effects, synthesised in code at startup (no audio files needed).
-## Autoloaded as "Sfx". Swap for freesound.org recordings later.
+## Sound effects. Real recordings (freesound.org, CC0) live in assets/sounds/ and are
+## used when present; anything missing falls back to a sound synthesised in code.
+## Autoloaded as "Sfx".
 
 const RATE := 22050
+const FILES := "res://assets/sounds/"
+const RECORDED := ["roar", "growl", "bellow", "bark", "screech", "hiss", "ptero", "step", "breath",
+	"scream", "hit", "chop", "eat", "drink", "whoosh", "wind", "river", "rain", "waterfall",
+	"thunder", "bird", "crickets", "chime", "fire"]
+const LOOPS := ["wind", "river", "rain", "waterfall", "crickets", "fire", "breath"]
+const VARIANTS := {"roar": ["roar", "growl"]}   # pick one at random each time
 var sounds := {}
 var _pool3d: Array[AudioStreamPlayer3D] = []
 var _pool_ui: Array[AudioStreamPlayer] = []
@@ -33,6 +40,7 @@ func _ready() -> void:
 	sounds["rain"] = _make(4.0, _rain, true)
 	sounds["waterfall"] = _make(4.0, _waterfall, true)
 	sounds["thunder"] = _make(4.5, _thunder)
+	_load_recordings()
 	for i in 24:
 		var p := AudioStreamPlayer3D.new()
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
@@ -44,8 +52,33 @@ func _ready() -> void:
 		_pool_ui.append(u)
 
 
+func _load_recordings() -> void:
+	for key in RECORDED:
+		var path: String = FILES + key + ".ogg"
+		if not ResourceLoader.exists(path):
+			continue
+		var stream: AudioStream = load(path)
+		if stream is AudioStreamOggVorbis:
+			stream.loop = key in LOOPS
+		sounds[key] = stream
+
+
+## Looping sounds must be played on their own player, never through the pools.
+func is_loop(sound: String) -> bool:
+	return sound in LOOPS
+
+
+func _variant(sound: String) -> String:
+	if VARIANTS.has(sound):
+		var options: Array = VARIANTS[sound].filter(func(v): return sounds.has(v))
+		if not options.is_empty():
+			return options.pick_random()
+	return sound
+
+
 func play_at(sound: String, pos: Vector3, volume_db := 0.0, pitch := 1.0, max_dist := 80.0) -> void:
-	if not sounds.has(sound):
+	sound = _variant(sound)
+	if not sounds.has(sound) or is_loop(sound):
 		return
 	for p in _pool3d:
 		if not p.playing:
@@ -60,7 +93,8 @@ func play_at(sound: String, pos: Vector3, volume_db := 0.0, pitch := 1.0, max_di
 
 
 func play_ui(sound: String, volume_db := 0.0, pitch := 1.0) -> void:
-	if not sounds.has(sound):
+	sound = _variant(sound)
+	if not sounds.has(sound) or is_loop(sound):
 		return
 	for p in _pool_ui:
 		if not p.playing:
