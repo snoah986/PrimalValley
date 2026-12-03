@@ -31,6 +31,14 @@ var jaw_open := 0.0
 var _walk_ref := 2.0
 
 static var _materials := {}
+static var _model_cache := {}
+
+# real animated model (when the species has one)
+var anim: AnimationPlayer
+var _roles := {}          # "walk" -> animation name in the model
+var _ref_speed := {}      # animation name -> the speed (m/s) it was animated at
+var _action_left := 0.0
+var _anim_far := false
 
 
 func _ready() -> void:
@@ -56,6 +64,9 @@ func _physics_process(delta: float) -> void:
 	if Game.player != null:
 		var d := global_position.distance_to(Game.player.global_position)
 		interval = 1 if d < 70.0 else (4 if d < 180.0 else 10)
+		if anim != null and (d > 170.0) != _anim_far:
+			_anim_far = d > 170.0
+			anim.active = not _anim_far
 	if (Engine.get_physics_frames() + _frame_offset) % interval != 0:
 		return
 	var dt := minf(_tick_accum, 0.5)
@@ -133,6 +144,9 @@ func _step(dt: float) -> void:
 func _animate(dt: float) -> void:
 	if visual == null:
 		return
+	if anim != null:
+		_animate_model(dt)
+		return
 	var moving := speed > 0.1
 	_gait += speed * dt / maxf(_hip * 1.4, 0.3) * PI
 	var amp := clampf(speed / maxf(_walk_ref * 2.0, 0.1), 0.0, 0.7) if moving else 0.0
@@ -164,6 +178,7 @@ func take_damage(amount: float, from: Node) -> void:
 	if health <= 0.0:
 		die(from)
 	else:
+		play_action("hurt")
 		on_damaged(from)
 
 
@@ -180,7 +195,10 @@ func die(killer: Node) -> void:
 	health = 0.0
 	speed = 0.0
 	_dead_time = 0.0
-	if visual:
+	if anim != null and _roles.has("death"):
+		anim.speed_scale = 1.0
+		anim.play(_roles.death, 0.2)
+	elif visual:
 		visual.rotation.z = PI * 0.5
 		visual.position.y = size * 0.08
 	Game.on_creature_died(self, killer)
@@ -421,7 +439,11 @@ func build_dino_body(L: float, hip: float, quad: bool, color: Color, horns: bool
 		var arm := L * (0.05 if L > 8.0 else 0.1)
 		for sx in [-1.0, 1.0]:
 			_skin_part(visual, taper(arm * 0.18, arm * 0.1, arm), Vector3(sx * body_w * 0.45, body_y - body_h * 0.1, -body_len * 0.38), color, true, Vector3(-0.9, 0, 0))
-	# hitbox
+	build_hitbox(L, hip, quad)
+
+
+func build_hitbox(L: float, hip: float, quad: bool) -> void:
+	var body_y := hip + L * 0.05
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	var tall := body_y + L * 0.1
@@ -440,3 +462,143 @@ static func valley_point(center: Vector3, radius: float) -> Vector3:
 		if t == null or t.is_valley_floor(p):
 			return p
 	return center
+
+
+# --- real animated models -------------------------------------------------------
+
+static func _rel_xf(node: Node, root: Node) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n := node
+	while n != null and n != root:
+		if n is Node3D:
+			t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t
+
+
+## Loads a species' model once: works out its scale (from the skeleton's length),
+## lifts it so the feet touch the ground, makes walk/run/idle loop, and removes
+## any "root motion" (animations that physically move forward) so the AI is in charge.
+static func model_info(sp: Species) -> Dictionary:
+	if _model_cache.has(sp.model_path):
+		return _model_cache[sp.model_path]
+	var info := {}
+	var scene: PackedScene = load(sp.model_path) if sp.model_path != "" and ResourceLoader.exists(sp.model_path) else null
+	if scene == null:
+		_model_cache[sp.model_path] = info
+		return info
+	var inst := scene.instantiate()
+	var box = null
+	for sk in inst.find_children("*", "Skeleton3D", true, false):
+		var xf := _rel_xf(sk, inst)
+		for i in sk.get_bone_count():
+			var p: Vector3 = xf * sk.get_bone_global_rest(i).origin
+			box = AABB(p, Vector3.ZERO) if box == null else box.expand(p)
+	var players := inst.find_children("*", "AnimationPlayer", true, false)
+	if box == null or players.is_empty():
+		inst.free()
+		_model_cache[sp.model_path] = info
+		return info
+	var scl: float = sp.length / maxf(box.size.x, box.size.z)
+	info["scene"] = scene
+	info["scale"] = scl
+	info["lift"] = -box.position.y * scl
+	var refs := {}
+	var ap: AnimationPlayer = players[0]
+	for role in ["idle", "walk", "run", "eat", "drink", "sleep"]:
+		var an: String = sp.get("anim_" + role)
+		if an == "" or not ap.has_animation(an):
+			continue
+		var a := ap.get_animation(an)
+		a.loop_mode = Animation.LOOP_LINEAR
+		# strip forward travel baked into the animation
+		for t in a.get_track_count():
+			if a.track_get_type(t) != Animation.TYPE_POSITION_3D or a.track_get_key_count(t) < 2:
+				continue
+			var n := a.track_get_key_count(t)
+			var drift: Vector3 = a.track_get_key_value(t, n - 1) - a.track_get_key_value(t, 0)
+			if drift.length() < 0.05:
+				continue
+			for k in n:
+				var f := a.track_get_key_time(t, k) / maxf(a.length, 0.001)
+				a.track_set_key_value(t, k, a.track_get_key_value(t, k) - drift * f)
+			refs[an] = drift.length() * scl / maxf(a.length, 0.001)
+	info["ref_speed"] = refs
+	inst.free()
+	_model_cache[sp.model_path] = info
+	return info
+
+
+## Use the real model for this creature. Returns false if there isn't one.
+func build_model(sp: Species) -> bool:
+	var info := model_info(sp)
+	if info.is_empty():
+		return false
+	_hip = sp.hip_height
+	visual = Node3D.new()
+	visual.name = "Visual"
+	visual.rotation.y = deg_to_rad(sp.model_yaw)
+	visual.position.y = info.lift
+	visual.scale = Vector3.ONE * info.scale
+	add_child(visual)
+	var inst: Node = info.scene.instantiate()
+	visual.add_child(inst)
+	for gi in inst.find_children("*", "GeometryInstance3D", true, false):
+		gi.visibility_range_end = 650.0
+	anim = inst.find_children("*", "AnimationPlayer", true, false)[0]
+	_ref_speed = info.ref_speed
+	for role in ["idle", "walk", "run", "attack", "roar", "eat", "drink", "hurt", "death", "sleep"]:
+		var an: String = sp.get("anim_" + role)
+		if an != "" and anim.has_animation(an):
+			_roles[role] = an
+	if _roles.has("idle"):
+		anim.play(_roles.idle)
+		anim.seek(randf() * anim.current_animation_length)
+	return true
+
+
+## Play a one-off action (attack, roar, hurt...) if the model has it.
+func play_action(role: String) -> void:
+	if anim == null or not _roles.has(role) or not alive:
+		return
+	anim.speed_scale = 1.0
+	anim.play(_roles[role], 0.15)
+	_action_left = anim.current_animation_length
+
+
+func _anim_for_rest() -> String:
+	return _roles.get("idle", "")
+
+
+func _animate_model(dt: float) -> void:
+	# footsteps for big animals still follow a stride rhythm
+	var moving := speed > 0.1
+	_gait += speed * dt / maxf(_hip * 1.4, 0.3) * PI
+	var side := int(floor(_gait / PI)) % 2
+	if moving and side != _step_side:
+		_step_side = side
+		if size >= 6.0:
+			Game.footstep(global_position, size)
+	if not alive or _anim_far:
+		return
+	if _action_left > 0.0:
+		_action_left -= dt
+		return
+	var want := ""
+	var ref := 1.0
+	var walk_ref: float = get("species").walk_speed if get("species") != null else 2.0
+	var run_ref: float = get("species").run_speed if get("species") != null else 6.0
+	if speed > walk_ref * 1.5 and (_roles.has("run") or _roles.has("walk")):
+		want = _roles.get("run", _roles.get("walk", ""))
+		ref = _ref_speed.get(want, run_ref if _roles.has("run") else walk_ref)
+	elif speed > 0.15 and (_roles.has("walk") or _roles.has("run")):
+		want = _roles.get("walk", _roles.get("run", ""))
+		ref = _ref_speed.get(want, walk_ref if _roles.has("walk") else run_ref)
+	else:
+		want = _anim_for_rest()
+		ref = 0.0
+	if want == "":
+		return
+	if anim.current_animation != want:
+		anim.play(want, 0.3)
+	anim.speed_scale = clampf(speed / ref, 0.3, 2.5) if ref > 0.0 else 1.0

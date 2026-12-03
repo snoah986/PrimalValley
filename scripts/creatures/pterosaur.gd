@@ -14,10 +14,18 @@ var _call := 0.0
 var _dir := 1.0
 
 
+const MODEL := "res://assets/models/ptera.glb"
+const WINGSPAN := 7.0
+var _anim: AnimationPlayer
+
+
 func _ready() -> void:
 	_angle = randf() * TAU
 	_dir = 1.0 if randf() < 0.5 else -1.0
 	_call = randf_range(10.0, 40.0)
+	if ResourceLoader.exists(MODEL):
+		_use_model()
+		return
 	var col := Color(0.4, 0.32, 0.26)
 	var sph := Creature.ellipsoid_mesh()
 	_mesh(sph, Vector3.ZERO, Vector3(0.4, 0.4, 1.6), col)
@@ -39,6 +47,26 @@ func _ready() -> void:
 		_wings.append(pivot)
 
 
+func _use_model() -> void:
+	var inst: Node3D = load(MODEL).instantiate()
+	var box = null
+	for sk in inst.find_children("*", "Skeleton3D", true, false):
+		var xf := Creature._rel_xf(sk, inst)
+		for i in sk.get_bone_count():
+			var p: Vector3 = xf * sk.get_bone_global_rest(i).origin
+			box = AABB(p, Vector3.ZERO) if box == null else box.expand(p)
+	var holder := Node3D.new()
+	holder.rotation.y = PI
+	if box != null:
+		holder.scale = Vector3.ONE * WINGSPAN / maxf(box.size.x, box.size.z)
+	add_child(holder)
+	holder.add_child(inst)
+	_anim = inst.find_children("*", "AnimationPlayer", true, false)[0]
+	_anim.get_animation("flying").loop_mode = Animation.LOOP_LINEAR
+	_anim.play("flying")
+	_anim.seek(randf() * _anim.current_animation_length)
+
+
 func _mesh(m: Mesh, pos: Vector3, scl: Vector3, c: Color, rot := Vector3.ZERO) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
@@ -58,7 +86,9 @@ func _process(delta: float) -> void:
 	look_at(pos + tangent, Vector3.UP)
 	rotate_object_local(Vector3.FORWARD, -0.35 * _dir)   # bank into the turn
 	_glide -= delta
-	if _glide <= 0.0:
+	if _anim != null:
+		_anim.speed_scale = 1.0
+	elif _glide <= 0.0:
 		_flap += delta * 5.0
 		var a := sin(_flap) * 0.6
 		_wings[0].rotation.z = -a

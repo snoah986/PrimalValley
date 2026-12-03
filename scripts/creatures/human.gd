@@ -400,7 +400,7 @@ func _find_prey() -> Node:
 	var best: Node = null
 	var best_d := 160.0
 	for c in Game.creatures:
-		if c is Dino and c.alive and c.diet == "herbivore" and c.size <= 4.0 and not _danger_near(c.global_position, 30.0):
+		if c is Dino and c.alive and c.diet == "herbivore" and c.size <= 5.0 and not _danger_near(c.global_position, 30.0):
 			var d: float = c.global_position.distance_to(_camp())
 			if d < best_d:
 				best_d = d

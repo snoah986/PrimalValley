@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="Species" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/species.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Pachycephalosaurus"
+diet = "herbivore"
+length = 4.5
+hip_height = 1.4
+color = Color(0.5, 0.36, 0.3, 1)
+max_health = 120.0
+walk_speed = 1.7
+run_speed = 8.5
+turn_speed = 3.5
+stamina_time = 10.0
+sight_range = 50.0
+sight_angle = 290.0
+hearing_range = 45.0
+smell_range = 45.0
+attack_damage = 18.0
+attack_range = 2.0
+attack_cooldown = 1.6
+skittish = 0.9
+group_min = 3
+group_max = 6
+roam_radius = 60.0
+meat = 14
+terror = 0.0
+call_sound = "bellow"
+model_path = "res://assets/models/pachy.glb"
+anim_idle = "IdleA"
+anim_walk = "Walk"
+anim_run = "Run"
+anim_attack = "Headbutt"
+anim_roar = "Bark"
+anim_eat = "EatLow"
+anim_drink = "Drink"
+anim_hurt = "HurtLow"
+anim_death = "KnockedOut"
+anim_sleep = "SleepLoop"

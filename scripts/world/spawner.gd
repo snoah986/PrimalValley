@@ -7,16 +7,16 @@ const SPECIES_DIR := "res://data/species/"
 
 ## off = metres east (+) or west (-) of the river; cave = index of a cave to live in.
 var groups := [
-	{"sp": "edmontosaurus", "off": 50.0, "z": 150.0},
-	{"sp": "edmontosaurus", "off": -60.0, "z": -170.0},
+	{"sp": "stegosaurus", "off": 50.0, "z": 150.0},
+	{"sp": "stegosaurus", "off": -60.0, "z": -170.0},
 	{"sp": "triceratops", "off": -80.0, "z": 225.0, "nest": true},
 	{"sp": "triceratops", "off": 75.0, "z": -40.0},
 	{"sp": "stegosaurus", "off": -75.0, "z": 40.0},
-	{"sp": "dryosaurus", "off": 60.0, "z": 20.0},
-	{"sp": "dryosaurus", "off": -70.0, "z": -70.0},
-	{"sp": "dryosaurus", "off": 90.0, "z": 240.0},
-	{"sp": "dryosaurus", "off": -40.0, "z": 105.0},
-	{"sp": "dryosaurus", "off": 80.0, "z": -150.0},
+	{"sp": "pachycephalosaurus", "off": 60.0, "z": 20.0},
+	{"sp": "pachycephalosaurus", "off": -70.0, "z": -70.0},
+	{"sp": "pachycephalosaurus", "off": 90.0, "z": 240.0},
+	{"sp": "pachycephalosaurus", "off": -40.0, "z": 105.0},
+	{"sp": "pachycephalosaurus", "off": 80.0, "z": -150.0},
 	{"sp": "deinonychus", "cave": 0, "nest": true},
 	{"sp": "tyrannosaurus", "off": 85.0, "z": -230.0, "nest": true},
 ]
@@ -31,7 +31,7 @@ var terrain: ValleyTerrain
 
 func _ready() -> void:
 	terrain = Game.terrain
-	for f in ["edmontosaurus", "triceratops", "stegosaurus", "dryosaurus", "deinonychus", "tyrannosaurus"]:
+	for f in ["triceratops", "stegosaurus", "pachycephalosaurus", "deinonychus", "tyrannosaurus"]:
 		species[f] = load(SPECIES_DIR + f + ".tres")
 	_place_player()
 	var loading: bool = Game.pending_load != null   # a save will fill the valley instead

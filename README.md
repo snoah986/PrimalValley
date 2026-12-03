@@ -7,7 +7,7 @@ Open `project.godot` in Godot 4 and press F5. Press H in game for controls.
 ## What's in it
 - A valley (~300 m x 600 m) with a river, conifer forest (north), grassy plains (south), tree ferns, cliffs and two caves
 - Hunger, thirst, stamina, health; 20-minute day/night; wet and dry seasons (6 days each)
-- Dinosaurs: Edmontosaurus herds, Triceratops (defends its nest), Stegosaurus, Dryosaurus (easy prey), pterosaurs overhead,
+- Dinosaurs (real animated models): Triceratops (defends its nest), Stegosaurus herds, Pachycephalosaurus (easy prey), Pteranodons overhead,
   a Deinonychus pack (lives in the west cave, flanks), a Tyrannosaurus (lair in the NE forest)
 - Dinosaur senses: sight cone, hearing (your noise level), smell carried by the wind
 - Terror system: freeze, heartbeat, breathing, tunnel vision, blur, camera shake, fear meter

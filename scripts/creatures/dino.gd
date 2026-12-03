@@ -52,7 +52,10 @@ func setup(sp: Species, home_pos: Vector3, herd: Array, nest := false) -> void:
 
 func _ready() -> void:
 	super._ready()
-	build_dino_body(species.length, species.hip_height, species.quadruped, species.color.lerp(Color(randf(), randf(), randf()), 0.06), species.horns, species.crest, diet == "carnivore", species.plates)
+	if build_model(species):
+		build_hitbox(species.length, species.hip_height, species.quadruped)
+	else:
+		build_dino_body(species.length, species.hip_height, species.quadruped, species.color.lerp(Color(randf(), randf(), randf()), 0.06), species.horns, species.crest, diet == "carnivore", species.plates)
 	_change(S.IDLE, randf_range(1.0, 4.0))
 
 
@@ -248,6 +251,7 @@ func _alert_group(threat: Node) -> void:
 func _call() -> void:
 	call_timer = 8.0
 	_open_jaw(1.5)
+	play_action("roar")
 	var vol := 6.0 if size > 8.0 else 0.0
 	Sfx.play_at(species.call_sound, global_position + Vector3.UP * species.hip_height, vol, randf_range(0.9, 1.1) * clampf(10.0 / size, 0.6, 1.6), 60.0 + size * 15.0)
 	Game.emit_noise(global_position, 1.0, self)
@@ -593,6 +597,7 @@ func _act_attack(dt: float) -> void:
 		attack_timer = species.attack_cooldown * randf_range(0.85, 1.15)
 		Sfx.play_at("screech" if size < 5.0 else "hit", global_position + Vector3.UP, 0.0, randf_range(0.9, 1.1))
 		_open_jaw(0.5)
+		play_action("attack")
 		target.take_damage(species.attack_damage, self)
 		if not target.alive and diet == "carnivore" and target is Dino:
 			_change(S.EAT, 60.0)
@@ -631,3 +636,16 @@ func die(killer: Node) -> void:
 func _open_jaw(t: float) -> void:
 	jaw_open = 0.6
 	get_tree().create_timer(t).timeout.connect(func(): jaw_open = 0.0)
+
+
+## Which looping animation to show when standing still (models only).
+func _anim_for_rest() -> String:
+	match state:
+		S.GRAZE, S.EAT:
+			if Game.terrain != null and _roles.has("drink") and Game.terrain.is_near_water(global_position, 5.0):
+				return _roles.drink
+			return _roles.get("eat", _roles.get("idle", ""))
+		S.SLEEP:
+			if flat_dist(move_target) <= 2.0:
+				return _roles.get("sleep", _roles.get("idle", ""))
+	return _roles.get("idle", "")

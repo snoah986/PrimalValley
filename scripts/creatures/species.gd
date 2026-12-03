@@ -14,6 +14,21 @@ extends Resource
 @export var crest := false
 @export var plates := false          ## back plates and tail spikes (Stegosaurus)
 @export var max_health := 100.0
+@export_group("Model")
+## A real animated model (.glb). Leave empty to use the built-in placeholder shapes.
+@export_file("*.glb") var model_path := ""
+@export var model_yaw := 180.0       ## turn the model so its head points forward
+## Animation names in the model for each action (empty = not available)
+@export var anim_idle := ""
+@export var anim_walk := ""
+@export var anim_run := ""
+@export var anim_attack := ""
+@export var anim_roar := ""
+@export var anim_eat := ""
+@export var anim_drink := ""
+@export var anim_hurt := ""
+@export var anim_death := ""
+@export var anim_sleep := ""
 @export_group("Movement")
 @export var walk_speed := 2.0
 @export var run_speed := 8.0
