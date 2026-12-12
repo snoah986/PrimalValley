@@ -68,3 +68,8 @@ The first face-to-face sight of a large dinosaur should cause real dread:
 6. DONE - Real human bodies in code: tribe members and strangers have a torso, belt, head with hair and face, jointed arms and knees, feet, and swinging arms while walking (scripts/creatures/human.gd). The player's hand and tribe shouts are still simple.
 - Cloud environment "PrimalValley" (personal) allows api.polyhaven.com, dl.polyhaven.org, cdn.freesound.org and holds the freesound API key. The Sketchfab token was saved on the Default environment, so re-request it (request_credential, host api.sketchfab.com) if new models are needed.
 - Code map: scripts/autoload (Game state, Sfx, Settings, SaveGame), scripts/world (terrain, foliage, day/night, spawner), scripts/creatures (Species data, Creature base, Dino AI, HumanNPC tribe), scripts/player (player, survival, fear, recipes, spear), scripts/structures, scripts/ui (HUD). Dinosaur stats live in data/species/*.tres.
+
+## Animal Life mode (new, in progress)
+- A second game mode where you play as one of 13 animals in a 2 x 2 km shared world (human tribe as NPCs). The full build guide is in `docs/animal_life/` (read `00_READ_FIRST.md` first, then the files in order). It overrides the build order above for Animal Life work only; the human mode must keep working unchanged.
+- Animal Life adds controller support alongside keyboard + mouse, and third-person camera (V toggles first person).
+- Progress log: `docs/animal_life/PROGRESS.md`. Work branch: `feature/animal-life`.
