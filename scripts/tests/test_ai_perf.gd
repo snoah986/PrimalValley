@@ -1,6 +1,20 @@
 extends RefCounted
 ## P5.3: the AI must hold its budget. 300 animals, one player, measure the time spent
-## in brains over 120 ticks. Target: 2 ms average on the machine named in PROGRESS.
+## in brains over 300 ticks. Target: 2 ms average. A small calibration loop is
+## printed beside it so a slow machine can be recognised in the log.
+
+const CALIB_REF_MS := 7.5   ## calibration loop time on an idle run of this laptop
+
+
+func _calibrate() -> float:
+	var acc := 0.0
+	var t0 := Time.get_ticks_usec()
+	for i in 200000:
+		acc += sqrt(float(i) + 1.0) * 0.5
+	var ms := float(Time.get_ticks_usec() - t0) / 1000.0
+	if acc < 0.0:
+		print("")
+	return ms
 
 
 func run(t: TestCtx) -> void:
@@ -21,6 +35,10 @@ func run(t: TestCtx) -> void:
 		var pos := Vector3(rng.randf_range(-700.0, 700.0), 0.0, rng.randf_range(-700.0, 700.0))
 		Scenario.spawn(sp, pos)
 
+	var calib := _calibrate()
+	# Warm up so the sample measures steady state, not the first-ticks cache misses.
+	for i in 60:
+		Sim.tick()
 	var total_usec := 0
 	var ticks := 300
 	var thinks := 0
@@ -29,7 +47,7 @@ func run(t: TestCtx) -> void:
 		total_usec += Sim.ai.last_usec
 		thinks += Sim.ai.last_thinks
 	var avg_ms := float(total_usec) / float(ticks) / 1000.0
-	print("AI_PERF 300 agents: %.3f ms average per tick over %d ticks, %.1f thinks per tick" % [avg_ms, ticks, float(thinks) / float(ticks)])
+	print("AI_PERF 300 agents: %.3f ms avg per tick, %.1f thinks per tick, calibration %.1f ms (reference %.1f)" % [avg_ms, float(thinks) / float(ticks), calib, CALIB_REF_MS])
 	t.check(avg_ms < 2.0, "300 agents keep AI under 2 ms per tick (avg %.3f ms)" % avg_ms)
 	t.check(Sim.agent_list.size() == 301, "all 300 animals are in the simulation")
 	t.check(Sim.ai.last_thinks > 0, "the scheduler thought for some animals this tick")

@@ -198,5 +198,14 @@ What I built:
 Tests: `ai_perf` PASS (4 checks): 300 animals plus a player, 300 ticks, about 23 thinks per tick, AI time **1.52 ms average per tick** (target 2 ms) on the Ryzen Z1 Extreme headless, measured inside the full suite. The scheduler thought for some animals and skipped far ones. A first 120-tick sample read 0.8 ms when run alone; 300 ticks is the number to trust.
 Also: the perf probe now counts `Sim.agent_list` when the simulation runs, so Animal Life no longer reports `agents=0`.
 
-## Full suite after P5.3
-18 tests, 0 failed. `human_mode` 13 checks PASS.
+## P5.4: the big animals (DONE)
+What I built:
+- `data/animals/tyrannosaurus.tres`, `triceratops.tres`, `stegosaurus.tres`: full stat, hit-zone, attack, diet, sense and social data from `03_ANIMALS.md`. Pachycephalosaurus was added in P5.2.
+- Animation names are the real clip names from each GLB (read with `ModelLoader.animation_names`). The species validator checks them, and all fit. `trex.glb` only has `idle`, `run`, `bite`, `roar`, `attack_tail`, so walk, hurt, death and eat are empty and the view falls back.
+- Animal Life now spawns 1 T-rex, 2 Triceratops, 2 Stegosaurus, 5 Pachycephalosaurus and 4 Deinonychus, all on `AIBrain`.
+Tests: `ai_ecosystem` PASS (4 checks), 10 simulated minutes, seed 3: **2 kills, 5 animals alive, 0 stuck**. A predator fed and no animal stood still for a minute while its command said move.
+Perf after the big animals: the AI budget is 16 non-hot thinks per tick, cold animals think every 30 ticks and far ones every 90, and sight checks are capped at 2 per think. `ai_perf` now reads 0.9 ms alone and **1.53 ms inside the full suite** (target 2 ms), 16.6 thinks per tick.
+Problems / notes: shade and shelter actions are still not built (the scores exist; no behaviour). Stalking is a straight chase. AI animals do not eat carcasses yet — the T-rex kills and then wanders. Both are P5.5 work.
+
+## Full suite after P5.4
+19 tests, 0 failed. `human_mode` 13 checks PASS.

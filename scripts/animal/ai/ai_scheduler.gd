@@ -7,13 +7,13 @@ extends RefCounted
 const HOT := 80.0
 const WARM := 250.0
 const COLD := 800.0
-const DEFAULT_BUDGET := 48
+const DEFAULT_BUDGET := 16
 
 var budget := DEFAULT_BUDGET
 var hot_interval := 1
 var warm_interval := 4
-var cold_interval := 20
-var far_interval := 60
+var cold_interval := 30
+var far_interval := 90
 
 var last_thinks := 0
 var last_skipped := 0

@@ -6,6 +6,9 @@ extends Node3D
 const PLAYER_SPECIES := preload("res://data/animals/deinonychus.tres")
 const HUMAN_SPECIES := preload("res://data/animals/human.tres")
 const PACHY_SPECIES := preload("res://data/animals/pachycephalosaurus.tres")
+const TREX_SPECIES := preload("res://data/animals/tyrannosaurus.tres")
+const TRIKE_SPECIES := preload("res://data/animals/triceratops.tres")
+const STEGO_SPECIES := preload("res://data/animals/stegosaurus.tres")
 const SPECIES_DIR := "res://data/animals/"
 const DEN_POS := Vector3(0, 0, 0)
 
@@ -76,6 +79,13 @@ func _build_default_world() -> void:
 		var a := _spawn_agent(PLAYER_SPECIES, _ground(cx, cz), rng.randf_range(0.7, 1.0), "ai")
 		a.brain = AIBrain.new(a.uid + 3)
 		crowd.append(a)
+	# The big animals: one king and small herds of armoured herbivores.
+	for spec in [TREX_SPECIES, TRIKE_SPECIES, TRIKE_SPECIES, STEGO_SPECIES, STEGO_SPECIES]:
+		var cz2 := rng.randf_range(-150.0, 260.0)
+		var cx2 := ValleyTerrain.river_x(cz2) + rng.randf_range(-90.0, 90.0)
+		var big := _spawn_agent(spec, _ground(cx2, cz2), rng.randf_range(0.85, 1.0), "ai")
+		big.brain = AIBrain.new(big.uid + 11)
+		crowd.append(big)
 	# Two old kills so the first hunt is not the only way to eat.
 	_spawn_carcass(_ground(x + 8.0, z - 4.0), 18.0)
 	_spawn_carcass(_ground(x - 14.0, z + 12.0), 12.0)

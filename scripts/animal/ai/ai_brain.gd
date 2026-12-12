@@ -30,7 +30,7 @@ func think(agent: Agent, dt: float) -> Command:
 	if Sim.world == null or agent.species == null:
 		return Command.new()
 	# Ask the spatial grid who is close enough to sense; never walk every animal.
-	_scan = Perception.scan(agent, Sim.nearby(agent.body.pos, agent.species.sight_range), Sim.world, Game.rain, Game.wind_dir)
+	Perception.scan_into(agent, Sim.nearby(agent.body.pos, agent.species.sight_range), Sim.world, Game.rain, Game.wind_dir, _scan)
 	beliefs.update(_scan, Sim.sim_time)
 	beliefs.decay(Sim.sim_time)
 	_update_threat(agent)

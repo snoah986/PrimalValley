@@ -4,7 +4,7 @@ extends RefCounted
 ## heightmap ray-march instead of physics raycasts, as the performance budget asks.
 ## The AI never gets information it could not sense.
 
-const MAX_SIGHT_CHECKS := 3
+const MAX_SIGHT_CHECKS := 2
 const LOS_STEP := 2.0
 
 
@@ -85,7 +85,15 @@ static func smells(observer: Agent, source_pos: Vector3, wind_dir: Vector3, rain
 
 ## Builds this think's belief list, with at most three sight checks.
 static func scan(observer: Agent, candidates: Array, world: WorldState, rain := 0.0, wind_dir := Vector3.ZERO) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	var out: Array = []
+	scan_into(observer, candidates, world, rain, wind_dir, out)
+	return out
+
+
+## The same scan, into a list of dictionaries the caller keeps and reuses.
+## No dictionary is allocated after the first few thinks, which keeps the tick smooth.
+static func scan_into(observer: Agent, candidates: Array, world: WorldState, rain: float, wind_dir: Vector3, out: Array) -> Array:
+	var n := 0
 	var checks := 0
 	var weather := 1.0 - clampf(rain, 0.0, 1.0) * 0.55
 	for item in candidates:
@@ -102,16 +110,23 @@ static func scan(observer: Agent, candidates: Array, world: WorldState, rain := 
 		var smelt := smells(observer, other.body.pos, wind_dir, rain, false) if not seen and not heard else false
 		if not seen and not heard and not smelt:
 			continue
-		out.append({
-			"uid": other.uid,
-			"species": other.species.id,
-			"pos": other.body.pos,
-			"seen": seen,
-			"heard": heard,
-			"smelt": smelt,
-			"certainty": 1.0 if seen else (0.6 if heard else 0.45),
-			"mass_kg": other.body.mass_kg,
-			"terror": other.species.terror_rating,
-			"distance": observer.body.pos.distance_to(other.body.pos),
-		})
+		var b: Dictionary
+		if n < out.size():
+			b = out[n]
+		else:
+			b = {}
+			out.append(b)
+		b["uid"] = other.uid
+		b["species"] = other.species.id
+		b["pos"] = other.body.pos
+		b["seen"] = seen
+		b["heard"] = heard
+		b["smelt"] = smelt
+		b["certainty"] = 1.0 if seen else (0.6 if heard else 0.45)
+		b["mass_kg"] = other.body.mass_kg
+		b["terror"] = other.species.terror_rating
+		b["distance"] = observer.body.pos.distance_to(other.body.pos)
+		n += 1
+	if out.size() > n:
+		out.resize(n)
 	return out
