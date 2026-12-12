@@ -68,3 +68,9 @@ The first face-to-face sight of a large dinosaur should cause real dread:
 6. DONE - Real human bodies in code: tribe members and strangers have a torso, belt, head with hair and face, jointed arms and knees, feet, and swinging arms while walking (scripts/creatures/human.gd). The player's hand and tribe shouts are still simple.
 - Cloud environment "PrimalValley" (personal) allows api.polyhaven.com, dl.polyhaven.org, cdn.freesound.org and holds the freesound API key. The Sketchfab token was saved on the Default environment, so re-request it (request_credential, host api.sketchfab.com) if new models are needed.
 - Code map: scripts/autoload (Game state, Sfx, Settings, SaveGame), scripts/world (terrain, foliage, day/night, spawner), scripts/creatures (Species data, Creature base, Dino AI, HumanNPC tribe), scripts/player (player, survival, fear, recipes, spear), scripts/structures, scripts/ui (HUD). Dinosaur stats live in data/species/*.tres.
+
+## Animal Life mode (branch feature/animal-life, built overnight)
+- A second mode next to the human game: **Animal Life** on the main menu. The build guide is in `docs/animal_life/`, progress and the morning report in `docs/animal_life/PROGRESS.md`, choices in `DECISIONS_LOG.md`.
+- Done: simulation core (fixed 20 Hz tick, `Sim` autoload, spatial grid, events, agent/body/needs/brain), Deinonychus data, playable raptor in the valley (WASD, Shift, Ctrl, V camera, E eat/drink, Tab status, H HUD, Esc pause + Save), carcasses that rot, death -> hatchling at the den, Animal Life save slots.
+- Not done: combat, animal AI, growth, bloodline, the 2 km world, flyers, crocs, the other 12 animals (greyed out in species select). Next step is P4.1 in `07_PHASES_AND_TESTS.md`.
+- Tests: `godot --headless --path . res://scenes/tests/test_runner.tscn -- --only=all` (13 tests, human mode included). Engine used: `C:/Users/Admin/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe`.

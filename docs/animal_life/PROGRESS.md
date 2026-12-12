@@ -1,0 +1,134 @@
+# Animal Life: build progress
+
+# MORNING REPORT (end of this run)
+
+## 1. Summary in five lines
+1. The build guide was on the `claude/animal-life-guide` branch, not on `main`. I copied it into `docs/animal_life/` and worked on `feature/animal-life`.
+2. You can now pick **Animal Life** on the main menu and play a Deinonychus in the normal valley, in third person (V for first person).
+3. The raptor walks, runs, gets hungry and thirsty, eats from carcasses and drinks at the river. Tab shows its state, H changes the HUD, Esc pauses and saves.
+4. The simulation layer, test suite and performance probe are in place. All 13 tests pass, including the human survival mode check.
+5. Not built yet: real animal AI, combat, growth, bloodline and the 2 km world. The other 12 animals are greyed out in species select.
+
+## 2. What you can play right now
+1. Open `C:/Games/PrimalValley` in Godot 4.7.2 (the installed engine) and press **F5**.
+2. Click **Animal Life**, then **Start as Deinonychus**.
+3. You see the valley from behind a raptor. Move with **WASD**, **Shift** sprints, **Ctrl/C** sneaks.
+4. **V** switches between third person and first person. Mouse looks around.
+5. Walk to a red lump (a carcass) and press **E** to eat. Walk into the river and press **E** to drink.
+6. **Tab** opens the status panel, **H** cycles Minimal / Full / None HUD, **Esc** opens the pause menu (Save works).
+7. If the raptor dies you respawn as a hatchling at the den.
+
+Controls that are wired but do nothing yet: Space (jump), Q / R (special attacks), left and right click (attacks), 1-4 (calls), M (map), F (sense mode flag). Combat is Phase 4, so attacks have no effect tonight.
+
+## 3. Phases done / partial / blocked
+* **Phase 0 (setup): DONE.** Test runner, compile test, human-mode regression, perf probe, this file and DECISIONS_LOG.md.
+* **Phase 1 (architecture): DONE.** Command, AnimalSpecies + validator, SimWorld, spatial grid, event bus, Agent, Needs, AnimalBody, brains, WorldState adapter, ModelLoader, save skeleton.
+* **Phase 2 (playable Deinonychus): DONE except a full owner play test.** Input, player brain, view with the real raptor model, third/first person camera, Animal Life scene, menu entry, species select, movement.
+* **Phase 3 (survival loop): DONE.** Full needs, carcasses with rot, eat, drink, HUD (Minimal/Full/None), status panel, death -> hatchling respawn, save and continue.
+* **Phase 4 onwards: NOT STARTED.** Combat, AI brain, groups, growth, bloodline, 2 km world, water, flyers, other animals, disasters, humans, memory, assets, polish.
+* No step is BLOCKED.
+
+## 4. Performance
+Measured with `scenes/tests/perf_probe.tscn`, headless, on this machine's **AMD Ryzen Z1 Extreme** (the same CPU family as the Legion Go 1):
+* Human mode: 2374 nodes, 54 creatures, process **5.53 ms average, 10.01 ms p95**, physics 3.20 ms, 267 MB.
+* Animal Life: 1141 nodes, 7 animals, process **4.66 ms average, 25.40 ms p95** (the p95 is the terrain build at load), physics 1.91 ms, 153 MB. Sim tick cost is not yet printed by the probe.
+* GPU cost is **not measured** (headless). The 60 fps target on the real Legion Go is still unverified.
+
+## 5. Assets
+* No new assets this run. The raptor uses `assets/models/raptor.glb`, already in the repo and credited in `CREDITS.md`.
+* Placeholders: the fallback animal body (used only if a model is missing), the carcass lump, and the thin ribs on the carcass.
+* Buy or commission later: models for Ankylosaurus, Brachiosaurus, Parasaurolophus, Compsognathus, Deinosuchus, Quetzalcoatlus and the sabre-cat (Phase 17).
+
+## 6. Decisions you should confirm
+See `docs/animal_life/DECISIONS_LOG.md`. The important ones: the installed engine is 4.7.2 (the guide says 4.5.x); the player starts as a sub-adult, not a hatchling, because growth is not built yet; the game uses the existing 768 m valley until Phase 9; and the menu-flow test replaces the running scene (it restores it afterwards).
+
+## 7. Next run starts at
+**P4.1**: AttackDef, hit zones on the placeholder skeleton, and the CombatSystem.
+
+## 8. Reminder
+In Git Bash in `C:/Games/PrimalValley`:
+```
+git fetch
+git checkout feature/animal-life
+git pull
+```
+Then open the project in Godot 4.7.2.
+
+---
+
+# Step log
+
+## P0.1 to P0.7: Setup (DONE)
+When: 2026-12-12 (UTC)
+What I built: branch `feature/animal-life` from `main`; the guide copied from `claude/animal-life-guide` into `docs/animal_life/`; a headless test runner (`scenes/tests/test_runner.tscn`), a compile test, the human-mode regression test, a performance probe, and the two log documents.
+Files: `scripts/tests/*`, `scenes/tests/*`, `docs/animal_life/PROGRESS.md`, `docs/animal_life/DECISIONS_LOG.md`.
+Tests: `compile`, `human_mode` PASS.
+Problems / notes: `godot` is not on PATH. The engine is at `/c/Users/Admin/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe` and reports `4.7.2.stable`. The guide asks for 4.5.1; 4.5 code runs on 4.7, so I used the installed engine and logged this. The session folder is empty; the real project is `C:/Games/PrimalValley`, so files were copied there and git was run there.
+
+## P1.1: Command (DONE)
+What I built: the `Command` object with `Gait`, `Stance`, `Act`, `Call` enums and `to_dict` / `from_dict`.
+Tests: `command` PASS (6 checks).
+
+## P1.2: AnimalSpecies and validator (DONE)
+What I built: `AnimalSpecies` resource with every group from `01_ARCHITECTURE.md` section 7, `SpeciesValidator`, and `data/animals/deinonychus.tres` from `03_ANIMALS.md` section 2.1.
+Tests: `species` PASS (11 checks), including a deliberately broken copy that must fail.
+
+## P1.3: SimWorld, EventBus, SpatialGrid (DONE)
+What I built: the `Sim` autoload (fixed 20 Hz tick, uid counter, seeded RNG, registries), a typed event bus and a 32 m spatial grid.
+Tests: `sim_tick` PASS (6 checks): about 100 ticks in 5 s, and 500 grid queries match brute force.
+
+## P1.4: Agent, Needs, AnimalBody, brains (DONE)
+What I built: `Agent` (body + needs + brain + traits), `AnimalBody` with mass, momentum, turn rate, wading and swimming, `Brain`, `NullBrain`, `WanderBrain` (test only).
+Tests: `body_momentum` PASS (13 checks): an 8000 kg body needs over 6 m to stop, a 75 kg body under 2 m, and the heavy turn circle is more than twice the light one.
+
+## P1.5: WorldState and ValleyWorldAdapter (DONE)
+What I built: the world interface, a `FlatWorld` for tests, and an adapter over the real `ValleyTerrain`.
+Tests: `world_adapter` PASS (7 checks): heights match on 100 points.
+
+## P1.6: ModelLoader (DONE)
+What I built: `ModelLoader` with the model scale, lift, root-motion stripping and animation reference speed. `Creature.build_model` now calls it, so the human mode uses the same code as before.
+Tests: `human_mode` and `compile` PASS. No behaviour change seen in the human test.
+
+## P1.7: Animal save skeleton (DONE)
+What I built: `AnimalSave` with slots, `migrate()`, agent `to_dict` / `from_dict` and `collect()`.
+Tests: `animal_save` PASS (127 checks), 20 agents round trip and save/load/save gives the same JSON.
+
+## P2.1: Input and PlayerBrain (DONE)
+What I built: `AnimalInput.setup()` adds all `al_` actions (keyboard, mouse, controller; the human bindings are untouched), and `PlayerBrain` turns them into Commands with camera-relative movement.
+Tests: `player_brain` PASS (12 checks), including W/A directions, sprint, jump and a tired animal that cannot sprint.
+
+## P2.2: AnimalView (DONE)
+What I built: `AnimalView` loads the real model through `ModelLoader`, plays idle/walk/run by speed, and has a shape-only fallback body and a death pose.
+Tests: covered by `animal_scene`.
+
+## P2.3: CameraRig (DONE)
+What I built: third-person spring-arm camera scaled to animal size, V for first person, and a ground clamp.
+Tests: `animal_scene` PASS: the camera stays above the terrain over a 5 s walk (lowest clearance checked every 10 frames).
+
+## P2.4: Animal Life scene (DONE)
+What I built: `scenes/animal/animal_life.tscn` reuses the existing terrain, foliage, landmarks, weather, day/night, sky and graphics preset. It starts `Sim` and spawns the player raptor plus 6 wandering raptors.
+Tests: `animal_scene` PASS, including a minute of simulation at 30x with no broken positions.
+
+## P2.5: Menu flow (DONE)
+What I built: an **Animal Life** button on the main menu, a species select with 13 cards (only Deinonychus enabled) and a Start button.
+Tests: `menu_flow` PASS (5 checks). Note: the test swaps and restores the current scene to check the real scene change.
+
+## P2.6: Movement set (PARTIAL)
+What I built: walk, trot, run, sprint, sneak and stance in `AnimalBody`; noise values exist on the human model but the Animal Life noise/stealth model is not wired to AI yet.
+Missing: jump and dodge exist as Commands but `AnimalBody` does not move vertically yet. Logged as PARTIAL until Phase 4.
+
+## P3.1: Needs (DONE)
+What I built: hunger, thirst, stamina, energy, warmth, health, breath and condition with species-driven rates.
+Tests: `needs` PASS (16 checks).
+
+## P3.2: Carcasses, eat, drink (DONE)
+What I built: `Carcass` (meat, bones, freshness, rot), eating on E, drinking in water, and two old kills near the start.
+Tests: `food` PASS (14 checks).
+
+## P3.3: HUD (DONE)
+What I built: Minimal (default), Full and None modes on H, stat bars, message line, prompt line, Tab status panel and Esc pause menu with Save.
+Tests: covered by `animal_scene` and `compile`. **Not looked at on screen**; only checked headless.
+
+## P3.4: Death, respawn, save/load (DONE)
+What I built: death of the player raptor respawns a hatchling at the den after 2.5 s; pause menu saves to slot 0; species select shows Continue and restores agents, needs and positions.
+Tests: `food` PASS includes save, free the scene, load, and check the player is at the same place (XZ within 1 m) and the same animals exist.
