@@ -3,6 +3,7 @@ extends Node3D
 ## A dead animal that others can eat. It rots over one to two in-game days and
 ## holds a scent plume that grows as it rots (Phase 16 will use the plume).
 
+var uid := 0
 var species_id := ""
 var meat_kg := 20.0
 var bone_kg := 5.0

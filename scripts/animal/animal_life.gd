@@ -52,7 +52,8 @@ func _ready() -> void:
 	else:
 		_restore_world(pending)
 	_spawn_shared_tribe()
-	Game.notify("You are a Deinonychus. E eats, E drinks, H changes the HUD.")
+	add_child(AIDebug.new())
+	Game.notify("You are a Deinonychus. E eats, E drinks, H changes the HUD, F9 shows AI.")
 
 
 func _build_default_world() -> void:
@@ -126,9 +127,10 @@ func _spawn_shared_tribe() -> void:
 		pos.y = Game.terrain.get_height(pos.x, pos.z)
 		var a := _spawn_agent(HUMAN_SPECIES, pos, 1.0, "ai")
 		a.shared_name = str(names[i]) if i < names.size() else ""
-		var w := WanderBrain.new(a.uid + 11)
-		w.radius = 12.0
-		a.brain = w
+		a.home = camp
+		var brain := AIBrain.new(a.uid + 11)
+		brain.role = "tribe"
+		a.brain = brain
 		tribe.append(a)
 
 
@@ -188,8 +190,7 @@ func _spawn_agent(sp: AnimalSpecies, pos: Vector3, growth: float, brain_kind: St
 
 
 func _spawn_carcass(pos: Vector3, meat: float) -> Carcass:
-	var c := Carcass.new()
-	c.setup("pachycephalosaurus", meat, pos)
+	var c := Sim.spawn_carcass(pos, meat)
 	add_child(c)
 	carcasses.append(c)
 	return c
@@ -229,8 +230,9 @@ func _physics_process(delta: float) -> void:
 			if not is_instance_valid(c):
 				carcasses.erase(c)
 				continue
-			if c.update(1.0, 24.0 if Game.is_dry_season() else 18.0):
+			if c.update(1.0, 24.0 if Game.is_dry_season() else 18.0) or c.meat_kg <= 0.01:
 				carcasses.erase(c)
+				Sim.carcasses.erase(c.uid)
 				c.queue_free()
 	_update_prompt()
 
@@ -364,6 +366,10 @@ func _on_sim_event(e: Dictionary) -> void:
 		# The same person must be gone when the owner next plays the human side.
 		if SharedWorld.human_died(a.shared_name):
 			Game.notify("%s is dead. The tribe has one fewer." % a.shared_name)
+		Sim.raise_alarm("human", a.body.pos)
+		for mate in tribe:
+			if is_instance_valid(mate) and mate.alive and mate.brain is AIBrain:
+				(mate.brain as AIBrain).beliefs.remember("danger", a.body.pos, Sim.sim_time, 2.0)
 		return
 	if a.species.id == PLAYER_SPECIES.id:
 		return

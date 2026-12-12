@@ -22,6 +22,7 @@ var view: Node3D             ## AnimalView, created by the presentation layer
 var brain_type := "ai"
 var invuln := 0.0            ## seconds of reduced damage (dodge)
 var shared_name := ""        ## the human save's name for a tribesman, if any
+var killed_by := 0            ## uid of the animal that killed this one, 0 if none
 var _attack_cd := 0.0
 var grab: GrabLink
 var grabbed_by: GrabLink
@@ -140,6 +141,8 @@ func die(killer: Agent) -> void:
 	if not alive:
 		return
 	alive = false
+	if killer != null and is_instance_valid(killer):
+		killed_by = killer.uid
 	if Sim != null:
 		Sim.grid.remove(uid)
 		var killer_uid := killer.uid if killer != null else 0

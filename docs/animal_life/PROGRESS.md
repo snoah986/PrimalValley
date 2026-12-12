@@ -216,5 +216,27 @@ What I built:
 Tests: `shared_tribe` PASS (10 checks): roster read, one dead tribesman gone, the rest of the tribe, the day, the camp and non-tribe humans all kept, a second removal reports nothing, an empty name changes no file.
 Still partial: the tribe's jobs, speech and work in Animal Life are not modelled (they only wander), and a tribesman killed in the human game still does not appear dead in Animal Life. Both wait for P15.2 and P15.3.
 
-## Full suite after P5.4 and the shared tribe record
-20 tests, 0 failed. `human_mode` 13 checks PASS.
+## P5.5 and believability work (DONE)
+What I built:
+- **Fight value.** A predator weighs its own health and stamina against the target's mass, terror, best damage and health. It will not start below 0.5, and breaks off below 0.45, when its stamina drops under 0.15, when its health drops under 0.35, or after 20 s if the prey is still 10 m away. A hurt animal will not start on an armed, healthy one.
+- **Stalking.** Outside 12 m the hunter walks or sneaks, crouches, and bends its path toward cover (six directions sampled against cover and line to the prey). It runs between 8 and 12 m and sprints only inside 8 m. Screenshot-free proof: `ai_believability` checks gait <= WALK while stalking at 45 m.
+- **Stamina chases.** Flee sprints only while stamina is left, then runs. A predator that spends its burst gives up, so a prey with a head start escapes.
+- **Scavenging.** Carcasses now live in the simulation (`Sim.spawn_carcass`), raise an alarm, and hungry meat eaters walk to the smell and eat it. The scene uses the same call, so player and AI see the same bodies.
+- **Herds.** Herbivores steer toward the nearest same-species animal up to 120 m, and a fleeing animal angles its run toward the herd instead of away. A fleeing animal posts a species alarm in `Sim`; herd mates within 60 m get the fear for 8 s.
+- **Shade and shelter.** Animals score cover at midday and in rain, walk to the best of 24 sampled spots, and rest once inside.
+- **Tribe.** Tribespeople use the same brain with `role = "tribe"`: they do not hunt, they run from predators, they gather at the fire at night, and when one is killed the scene raises the tribe alarm, posts a warning and removes the person from the human save.
+- **Night.** Rest score rises at night, so animals sleep more.
+- **Big-animal health.** Health now scales with mass (90 to 420), so a Triceratops is not killed by two raptor bites.
+
+Tests: `ai_believability` PASS (10 checks, three seeds each, two must pass): stalk at a crouch, a chase that fails, carcass eaten, alarm spreads, calm herd stays within 120 m, midday shade, a hurt predator refuses a Triceratops, a tribesman flees a T-rex, the tribe gathers at night, and a close hunt lands a bite.
+`ai_ecosystem` now checks shape, not one event. Seeded 10-minute run: **hunts 24, failed 23, kills 1, 30 kg of carcass eaten, 1 death and it was predation, 12 m herd spread, 0 stuck, 0 NaN, 11 alive**.
+
+## P5.6 debug view (DONE)
+`AIDebug` (F9) shows the nearest animal within 120 m: action, hunt target, stalking, needs, memory counts and the full score table, four times a second. `--ai-log` writes the same line to `user://ai_log.txt` once a second. With both off the node returns from `_process` at once. `ai_debug` PASS (5 checks).
+
+## Still not done
+- **P15.2 is only half done.** An animal killing a tribesman reaches the human save (tested), and the human save only lists living people, so the animal side already spawns the smaller tribe. But tools, era and camp stores are not yet one shared record in the animal side, and tribe jobs/work are not modelled.
+- AI does not yet avoid the player's camp fire, and no animal reacts to a carcass stolen by another animal beyond walking to the same body.
+
+## Full suite after P5.5, believability and P5.6
+22 tests, 0 failed. `human_mode` 13 checks PASS. AI budget: 2.33 ms raw, **1.31 ms CPU-normalised**, 13.2 thinks per tick at 300 animals.

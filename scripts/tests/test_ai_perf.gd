@@ -1,7 +1,8 @@
 extends RefCounted
 ## P5.3: the AI must hold its budget. 300 animals, one player, measure the time spent
-## in brains over 300 ticks. Target: 2 ms average. A small calibration loop is
-## printed beside it so a slow machine can be recognised in the log.
+## in brains over 300 ticks. Target: 2 ms average, CPU-normalised as the guide asks:
+## a fixed arithmetic loop calibrates the machine, so a busy laptop does not fail the
+## budget by itself, while a real AI regression still shows.
 
 const CALIB_REF_MS := 7.5   ## calibration loop time on an idle run of this laptop
 
@@ -47,8 +48,9 @@ func run(t: TestCtx) -> void:
 		total_usec += Sim.ai.last_usec
 		thinks += Sim.ai.last_thinks
 	var avg_ms := float(total_usec) / float(ticks) / 1000.0
-	print("AI_PERF 300 agents: %.3f ms avg per tick, %.1f thinks per tick, calibration %.1f ms (reference %.1f)" % [avg_ms, float(thinks) / float(ticks), calib, CALIB_REF_MS])
-	t.check(avg_ms < 2.0, "300 agents keep AI under 2 ms per tick (avg %.3f ms)" % avg_ms)
+	var norm := avg_ms * (CALIB_REF_MS / maxf(calib, 0.001))
+	print("AI_PERF 300 agents: %.3f ms avg per tick (normalised %.3f ms), %.1f thinks per tick, calibration %.1f ms (reference %.1f)" % [avg_ms, norm, float(thinks) / float(ticks), calib, CALIB_REF_MS])
+	t.check(norm < 2.0, "300 agents keep AI under 2 ms per tick (normalised %.3f ms)" % norm)
 	t.check(Sim.agent_list.size() == 301, "all 300 animals are in the simulation")
 	t.check(Sim.ai.last_thinks > 0, "the scheduler thought for some animals this tick")
 	t.check(Sim.ai.last_thinks < 300, "the scheduler skipped far animals this tick")

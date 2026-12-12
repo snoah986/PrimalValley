@@ -26,7 +26,8 @@ func configure(sp: AnimalSpecies) -> void:
 	var size_factor := clampf(75.0 / maxf(sp.adult_mass_kg, 1.0), 0.35, 4.0)
 	hunger_per_s = (1.0 / 1800.0) * size_factor
 	thirst_per_s = (1.0 / 1200.0) * clampf(size_factor, 0.5, 2.5)
-	max_health = 90.0 if sp.adult_mass_kg < 100.0 else 100.0
+	# Big animals take much more punishment: a Triceratops is not a large raptor.
+	max_health = clampf(60.0 + sp.adult_mass_kg * 0.05, 90.0, 420.0)
 	health = 1.0
 
 

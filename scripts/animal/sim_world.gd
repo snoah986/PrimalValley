@@ -21,6 +21,8 @@ var agents := {}       ## uid -> Agent
 var agent_list: Array = []   ## the same agents, for cheap iteration
 var player_uid := 0
 var carcasses := {}
+var alarms := {}       ## species id -> {pos, level, time}; one animal warns the herd
+var ai_stats := {"hunts": 0, "failed": 0, "carcass_kg": 0.0}
 var eggs := {}
 var nests := {}
 var fires := {}
@@ -38,6 +40,8 @@ func _ready() -> void:
 
 func start(w: WorldState, seed_value := 12345) -> void:
 	world = w
+	alarms.clear()
+	ai_stats = {"hunts": 0, "failed": 0, "carcass_kg": 0.0}
 	rng.seed = seed_value
 	_accum = 0.0
 	tick_count = 0
@@ -71,6 +75,34 @@ func remove_agent(a: Agent) -> void:
 
 func agent(uid: int) -> Agent:
 	return agents.get(uid)
+
+
+## A dead body anyone can eat. The scene adds it to the tree; the simulation owns it.
+func spawn_carcass(pos: Vector3, meat: float, species_id := "pachycephalosaurus") -> Carcass:
+	var c := Carcass.new()
+	c.uid = next_uid()
+	c.setup(species_id, meat, pos)
+	carcasses[c.uid] = c
+	raise_alarm("deinonychus", pos)   # a free meal draws attention
+	return c
+
+
+## One animal's fright spreads to its herd mates nearby for a few seconds.
+func raise_alarm(species_id: String, pos: Vector3) -> void:
+	var cur: Dictionary = alarms.get(species_id, {})
+	if not cur.is_empty() and sim_time - float(cur.time) < 3.0:
+		return
+	alarms[species_id] = {"pos": pos, "level": 0.6, "time": sim_time}
+
+
+func alarm_for(species_id: String, pos: Vector3, radius: float) -> Dictionary:
+	var a: Dictionary = alarms.get(species_id, {})
+	if a.is_empty():
+		return {}
+	var age := sim_time - float(a.time)
+	if age > 8.0 or pos.distance_to(a.pos) > radius:
+		return {}
+	return {"pos": a.pos, "level": float(a.level) * (1.0 - age / 8.0)}
 
 
 ## Who is near a point? Uses the spatial grid, never walks all agents.

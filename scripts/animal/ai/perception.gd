@@ -96,6 +96,28 @@ static func scan_into(observer: Agent, candidates: Array, world: WorldState, rai
 	var n := 0
 	var checks := 0
 	var weather := 1.0 - clampf(rain, 0.0, 1.0) * 0.55
+	# Pick the nearest few first: a sight check is the costly part, and the animal
+	# should spend them on what is close, not on whatever the grid listed first.
+	var near: Array = []
+	var near_d: Array = []
+	for item in candidates:
+		if not is_instance_valid(item):
+			continue
+		var cand: Agent = item
+		if cand == observer or not cand.alive:
+			continue
+		var cd: float = observer.body.pos.distance_to(cand.body.pos)
+		if near.size() < MAX_SIGHT_CHECKS:
+			near.append(cand)
+			near_d.append(cd)
+		else:
+			var worst := 0
+			for i in near_d.size():
+				if float(near_d[i]) > float(near_d[worst]):
+					worst = i
+			if cd < float(near_d[worst]):
+				near[worst] = cand
+				near_d[worst] = cd
 	for item in candidates:
 		if not is_instance_valid(item):
 			continue
@@ -103,7 +125,7 @@ static func scan_into(observer: Agent, candidates: Array, world: WorldState, rai
 		if other == observer or not other.alive:
 			continue
 		var seen := false
-		if checks < MAX_SIGHT_CHECKS:
+		if checks < MAX_SIGHT_CHECKS and near.has(other):
 			checks += 1
 			seen = can_see(observer, other, world, weather)
 		var heard := hears(observer, other.body.pos, 0.4, rain) if not seen else false
