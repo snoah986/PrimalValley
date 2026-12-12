@@ -77,6 +77,7 @@ func _show_main() -> void:
 	var n := _button("New game", _new_game)
 	if not SaveGame.has_save():
 		n.grab_focus()
+	_button("Animal Life", _animal_life)
 	_button("Settings", _show_settings)
 	_button("Controls", _show_controls)
 	_button("Quit", func(): get_tree().quit())
@@ -110,6 +111,11 @@ func _continue() -> void:
 	if not SaveGame.load_game():
 		_show_main()
 		status.text = "That save couldn't be loaded."
+
+
+func _animal_life() -> void:
+	await _loading()
+	get_tree().change_scene_to_file("res://scenes/animal/species_select.tscn")
 
 
 func _new_game() -> void:

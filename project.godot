@@ -14,6 +14,7 @@ Game="*res://scripts/autoload/game.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Settings="*res://scripts/autoload/settings.gd"
 SaveGame="*res://scripts/autoload/save_game.gd"
+Sim="*res://scripts/animal/sim_world.gd"
 
 [display]
 

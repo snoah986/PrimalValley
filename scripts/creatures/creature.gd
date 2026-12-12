@@ -484,53 +484,11 @@ static func _rel_xf(node: Node, root: Node) -> Transform3D:
 ## lifts it so the feet touch the ground, makes walk/run/idle loop, and removes
 ## any "root motion" (animations that physically move forward) so the AI is in charge.
 static func model_info(sp: Species) -> Dictionary:
-	if _model_cache.has(sp.model_path):
-		return _model_cache[sp.model_path]
-	var info := {}
-	var scene: PackedScene = load(sp.model_path) if sp.model_path != "" and ResourceLoader.exists(sp.model_path) else null
-	if scene == null:
-		_model_cache[sp.model_path] = info
-		return info
-	var inst := scene.instantiate()
-	var box = null
-	for sk in inst.find_children("*", "Skeleton3D", true, false):
-		var xf := _rel_xf(sk, inst)
-		for i in sk.get_bone_count():
-			var p: Vector3 = xf * sk.get_bone_global_rest(i).origin
-			box = AABB(p, Vector3.ZERO) if box == null else box.expand(p)
-	var players := inst.find_children("*", "AnimationPlayer", true, false)
-	if box == null or players.is_empty():
-		inst.free()
-		_model_cache[sp.model_path] = info
-		return info
-	var scl: float = sp.length / maxf(box.size.x, box.size.z)
-	info["scene"] = scene
-	info["scale"] = scl
-	info["lift"] = -box.position.y * scl
-	var refs := {}
-	var ap: AnimationPlayer = players[0]
-	for role in ["idle", "walk", "run", "eat", "drink", "sleep"]:
-		var an: String = sp.get("anim_" + role)
-		if an == "" or not ap.has_animation(an):
-			continue
-		var a := ap.get_animation(an)
-		a.loop_mode = Animation.LOOP_LINEAR
-		# strip forward travel baked into the animation
-		for t in a.get_track_count():
-			if a.track_get_type(t) != Animation.TYPE_POSITION_3D or a.track_get_key_count(t) < 2:
-				continue
-			var n := a.track_get_key_count(t)
-			var drift: Vector3 = a.track_get_key_value(t, n - 1) - a.track_get_key_value(t, 0)
-			if drift.length() < 0.05:
-				continue
-			for k in n:
-				var f := a.track_get_key_time(t, k) / maxf(a.length, 0.001)
-				a.track_set_key_value(t, k, a.track_get_key_value(t, k) - drift * f)
-			refs[an] = drift.length() * scl / maxf(a.length, 0.001)
-	info["ref_speed"] = refs
-	inst.free()
-	_model_cache[sp.model_path] = info
-	return info
+	# Model loading lives in ModelLoader so Animal Life can use the same rules.
+	return ModelLoader.info(sp.model_path, sp.length, {
+		"idle": sp.anim_idle, "walk": sp.anim_walk, "run": sp.anim_run,
+		"eat": sp.anim_eat, "drink": sp.anim_drink, "sleep": sp.anim_sleep,
+	})
 
 
 ## Use the real model for this creature. Returns false if there isn't one.
