@@ -5,9 +5,9 @@
 ## 1. Summary in five lines
 1. The build guide was on the `claude/animal-life-guide` branch, not on `main`. I copied it into `docs/animal_life/` and worked on `feature/animal-life`.
 2. You can now pick **Animal Life** on the main menu and play a Deinonychus in the normal valley, in third person (V for first person).
-3. The raptor walks, runs, gets hungry and thirsty, eats from carcasses and drinks at the river. Tab shows its state, H changes the HUD, Esc pauses and saves.
-4. The simulation layer, test suite and performance probe are in place. All 13 tests pass, including the human survival mode check.
-5. Not built yet: real animal AI, combat, growth, bloodline and the 2 km world. The other 12 animals are greyed out in species select.
+3. The raptor walks, runs, gets hungry and thirsty, eats from carcasses, drinks at the river, and bites other animals. Tab shows its state, H changes the HUD, Esc pauses and saves.
+4. The simulation layer, combat, test suite and performance probe are in place. All 14 tests pass, including the human survival mode check.
+5. Not built yet: animal AI, growth, bloodline and the 2 km world. The other 12 animals are greyed out in species select.
 
 ## 2. What you can play right now
 1. Open `C:/Games/PrimalValley` in Godot 4.7.2 (the installed engine) and press **F5**.
@@ -15,17 +15,19 @@
 3. You see the valley from behind a raptor. Move with **WASD**, **Shift** sprints, **Ctrl/C** sneaks.
 4. **V** switches between third person and first person. Mouse looks around.
 5. Walk to a red lump (a carcass) and press **E** to eat. Walk into the river and press **E** to drink.
-6. **Tab** opens the status panel, **H** cycles Minimal / Full / None HUD, **Esc** opens the pause menu (Save works).
-7. If the raptor dies you respawn as a hatchling at the den.
+6. Left click bites the nearest animal in front, right click is the heavier sickle-kick bite. Hold the middle mouse to keep a target in front of you. Left Alt hops sideways and halves damage for a moment.
+7. **Tab** opens the status panel, **H** cycles Minimal / Full / None HUD, **Esc** opens the pause menu (Save works).
+8. If the raptor dies you respawn as a hatchling at the den.
 
-Controls that are wired but do nothing yet: Space (jump), Q / R (special attacks), left and right click (attacks), 1-4 (calls), M (map), F (sense mode flag). Combat is Phase 4, so attacks have no effect tonight.
+Controls that are wired but do nothing yet: Space (jump), Q / R (special attacks), 1-4 (calls), M (map), F (sense mode flag). The other animals only wander and do not fight back yet; AI is Phase 5.
 
 ## 3. Phases done / partial / blocked
 * **Phase 0 (setup): DONE.** Test runner, compile test, human-mode regression, perf probe, this file and DECISIONS_LOG.md.
 * **Phase 1 (architecture): DONE.** Command, AnimalSpecies + validator, SimWorld, spatial grid, event bus, Agent, Needs, AnimalBody, brains, WorldState adapter, ModelLoader, save skeleton.
 * **Phase 2 (playable Deinonychus): DONE except a full owner play test.** Input, player brain, view with the real raptor model, third/first person camera, Animal Life scene, menu entry, species select, movement.
 * **Phase 3 (survival loop): DONE.** Full needs, carcasses with rot, eat, drink, HUD (Minimal/Full/None), status panel, death -> hatchling respawn, save and continue.
-* **Phase 4 onwards: NOT STARTED.** Combat, AI brain, groups, growth, bloodline, 2 km world, water, flyers, other animals, disasters, humans, memory, assets, polish.
+* **Phase 4 (combat core): DONE.** Attack data, hit zones, armour, knockback, knockdown, bleed and limp, a pin/grab with a struggle meter, soft lock-on and difficulty presets. Wired to the player's left and right click. AI animals do not fight back yet.
+* **Phase 5 onwards: NOT STARTED.** AI brain, groups, growth, bloodline, 2 km world, water, flyers, other animals, disasters, humans, memory, assets, polish.
 * No step is BLOCKED.
 
 ## 4. Performance
@@ -43,7 +45,7 @@ Measured with `scenes/tests/perf_probe.tscn`, headless, on this machine's **AMD 
 See `docs/animal_life/DECISIONS_LOG.md`. The important ones: the installed engine is 4.7.2 (the guide says 4.5.x); the player starts as a sub-adult, not a hatchling, because growth is not built yet; the game uses the existing 768 m valley until Phase 9; and the menu-flow test replaces the running scene (it restores it afterwards).
 
 ## 7. Next run starts at
-**P4.1**: AttackDef, hit zones on the placeholder skeleton, and the CombatSystem.
+**P5.1**: perception (sight cone with heightmap line of sight, hearing, smell with wind) and beliefs.
 
 ## 8. Reminder
 In Git Bash in `C:/Games/PrimalValley`:
@@ -132,3 +134,19 @@ Tests: covered by `animal_scene` and `compile`. **Not looked at on screen**; onl
 ## P3.4: Death, respawn, save/load (DONE)
 What I built: death of the player raptor respawns a hatchling at the den after 2.5 s; pause menu saves to slot 0; species select shows Continue and restores agents, needs and positions.
 Tests: `food` PASS includes save, free the scene, load, and check the player is at the same place (XZ within 1 m) and the same animals exist.
+
+## P4.1: Attack data, zones, CombatSystem (DONE)
+What I built: `CombatSystem.resolve_attack` picks the body zone from the direction of the hit (front = head/neck, side = torso/belly, behind = tail/legs), applies zone multipliers and armour, rolls a 10% critical, and posts a `Damaged` event. `nearest_in_cone` gives soft lock-on.
+Tests: `combat` PASS (18 checks), including armour reducing damage and an out-of-reach attack missing.
+
+## P4.2: Light and heavy attacks, knockback, injuries (DONE)
+What I built: both raptor attacks from `deinonychus.tres` (bite 12, sickle-kick 18 with bleed), knockback scaled by attacker mass over defender mass, knockdown above 4 m/s, bleed and limp injuries, a side dodge with 0.35 s of half damage. Left and right click use them in the Animal Life scene; a kill leaves a carcass.
+Tests: `combat` PASS (knockback is larger on a light target) and `animal_scene` still PASS.
+
+## P4.3: Pounce, pin and struggle (DONE)
+What I built: `GrabLink` with `start_grab`. A pin holds prey up to six times the rider's mass; much heavier prey fills the struggle meter at once and throws the rider off. Grabs slow both animals. Heavy 2000 kg prey ends a hold in well under 4 s.
+Tests: `combat` PASS: a 75 kg animal stays pinned for 0.5 s, a 2000 kg one throws the rider.
+
+## P4.4: Lock-on and difficulty presets (DONE)
+What I built: holding the middle mouse locks the nearest animal inside a 40 degree cone and turns the body to it. `AnimalDifficulty` has Easy, Normal, Hard and Realistic presets (damage taken, telegraph time, aggression).
+Tests: `combat` PASS: lock-on ignores an animal behind the player, and Hard does more damage than Easy.
