@@ -3,6 +3,7 @@ extends CanvasLayer
 ## and the panels (inventory/crafting, tribe, milestones, help, death, game over).
 
 const FPS_SCRIPT := preload("res://scripts/ui/fps_counter.gd")
+const VALLEY_MAP := preload("res://scripts/ui/valley_map.gd")
 const FEAR_SHADER := preload("res://shaders/fear.gdshader")
 const ARROWS := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
 const COMPASS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -268,7 +269,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if panel_kind == "pause":
 		return
-	var toggles := {"inventory": "inventory", "tribe": "tribe", "milestones": "milestones", "help": "help"}
+	var toggles := {"inventory": "inventory", "tribe": "tribe", "milestones": "milestones", "map": "map", "help": "help"}
 	for action in toggles:
 		if event.is_action_pressed(action):
 			if panel_kind == toggles[action]:
@@ -338,6 +339,7 @@ func _open(kind: String) -> void:
 		"inventory": _fill_inventory()
 		"tribe": _fill_tribe()
 		"milestones": _fill_milestones()
+		"map": _fill_map()
 		"help": _fill_help()
 		"death": _fill_death()
 		"gameover": _fill_gameover()
@@ -427,6 +429,12 @@ func _fill_milestones() -> void:
 	for ms in Game.MILESTONES:
 		var done: bool = Game.milestones.has(ms[0])
 		_text(("[X] " if done else "[  ] ") + ms[1] + " - " + ms[2], 18, Color(0.6, 1.0, 0.6) if done else Color.WHITE)
+
+
+func _fill_map() -> void:
+	_title("Valley map   (N to close)")
+	panel_box.add_child(VALLEY_MAP.new())
+	_text("The map shows the valley as it is now. Landmarks appear after you find them.", 15, Color(0.8, 0.8, 0.8))
 
 
 func _fill_help(from_pause := false) -> void:

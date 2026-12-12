@@ -303,7 +303,7 @@ func _setup_input() -> void:
 		"move_left": [KEY_A], "move_right": [KEY_D],
 		"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C],
 		"interact": [KEY_E], "eat": [KEY_F], "inventory": [KEY_TAB, KEY_I],
-		"tribe": [KEY_J], "milestones": [KEY_M], "help": [KEY_H],
+		"tribe": [KEY_J], "milestones": [KEY_M], "map": [KEY_N], "help": [KEY_H],
 		"slot1": [KEY_1], "slot2": [KEY_2], "slot3": [KEY_3], "slot4": [KEY_4], "slot5": [KEY_5],
 		"drink": [KEY_Q], "bandage": [KEY_B],
 		"fast_time": [KEY_F4],
