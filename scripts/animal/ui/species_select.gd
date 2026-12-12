@@ -3,6 +3,7 @@ extends Control
 ## the rest are shown greyed out. Continue appears when there is an Animal Save.
 
 const START_SCENE := "res://scenes/animal/animal_life.tscn"
+const HUMAN_SCENE := "res://scenes/main.tscn"
 
 const CARDS := [
 	["Deinonychus", "Pack hunter. Fast, fragile, clever.", "Medium", true],
@@ -64,6 +65,14 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	col.add_child(row)
+	# One shared world: play the human survivor, or play an animal.
+	var human := Button.new()
+	human.name = "HumanStartButton"
+	human.text = "Continue human survivor (%s)" % SaveGame.save_info() if SaveGame.has_save() else "Start as human survivor"
+	human.custom_minimum_size = Vector2(300, 50)
+	human.add_theme_font_size_override("font_size", 18)
+	human.pressed.connect(_start_human)
+	row.add_child(human)
 	if AnimalSave.has_slot(0):
 		var cont := Button.new()
 		cont.text = "Continue (autosave)"
@@ -96,7 +105,18 @@ func _fill_cards() -> void:
 
 
 func _start() -> void:
+	AnimalSave.pending_load = {}
 	get_tree().change_scene_to_file(START_SCENE)
+
+
+## The human survivor is the existing human game, unchanged, in the same world.
+func _start_human() -> void:
+	AnimalSave.pending_load = {}
+	if SaveGame.has_save():
+		SaveGame.load_game()
+	else:
+		Game.pending_load = null
+		get_tree().change_scene_to_file(HUMAN_SCENE)
 
 
 func _continue() -> void:
@@ -109,3 +129,7 @@ func _continue() -> void:
 
 static func start_scene() -> String:
 	return START_SCENE
+
+
+static func human_scene() -> String:
+	return HUMAN_SCENE

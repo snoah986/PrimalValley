@@ -74,10 +74,9 @@ func _show_main() -> void:
 	if SaveGame.has_save():
 		var b := _button("Continue  (%s)" % SaveGame.save_info(), _continue)
 		b.grab_focus()
-	var n := _button("New game", _new_game)
+	var b := _button("Animal Life", _animal_life)
 	if not SaveGame.has_save():
-		n.grab_focus()
-	_button("Animal Life", _animal_life)
+		b.grab_focus()
 	_button("Settings", _show_settings)
 	_button("Controls", _show_controls)
 	_button("Quit", func(): get_tree().quit())

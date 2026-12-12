@@ -32,6 +32,11 @@ func run(t: TestCtx) -> void:
 	if tree.current_scene != null and tree.current_scene.name == "SpeciesSelect":
 		var start := tree.current_scene.find_child("StartButton", true, false)
 		t.check(start != null, "species select has a start button")
+		var human := tree.current_scene.find_child("HumanStartButton", true, false)
+		t.check(human != null, "species select offers the human survivor")
+		t.check(tree.current_scene.has_method("human_scene"), "species select knows the human scene")
+		if tree.current_scene.has_method("human_scene"):
+			t.check(ResourceLoader.exists(str(tree.current_scene.human_scene())), "the human scene exists")
 		if start != null:
 			(start as Button).pressed.emit()
 			for i in 8:

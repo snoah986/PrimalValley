@@ -55,6 +55,19 @@ func run(t: TestCtx) -> void:
 	t.check(heavy.turn_radius() > 6.0, "heavy turn radius is large at run speed (%.1f m)" % heavy.turn_radius())
 	t.check(light.turn_radius() < 6.0, "raptor turn radius is small at run speed (%.1f m)" % light.turn_radius())
 
+	# Jumping: the body must really leave the ground, not just receive the command.
+	var jumper := AnimalBody.new()
+	jumper.setup(sp, world, 1.0)
+	var jump := Command.new()
+	jump.jump = true
+	jumper.step(jump, 0.05)
+	var highest := 0.0
+	for i in 30:
+		jumper.step(Command.new(), 0.05)
+		highest = maxf(highest, jumper.pos.y - world.height_at(jumper.pos.x, jumper.pos.z))
+	t.check(highest > 0.6, "the body leaves the ground on a jump (%.2f m)" % highest)
+	t.check(jumper.grounded, "the body lands again")
+
 	# Water: a body in deep water swims and slows down.
 	var wet := FlatWorld.new(0.0, 2.0)
 	var swimmer := AnimalBody.new()

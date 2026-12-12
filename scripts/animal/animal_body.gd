@@ -26,6 +26,8 @@ var accel := 9.0
 var decel := 18.0
 
 var gait: int = Command.Gait.WALK
+var vy := 0.0
+var grounded := true
 var wading := false
 var swimming := false
 var water_depth := 0.0
@@ -107,6 +109,11 @@ func step(cmd: Command, dt: float) -> void:
 	if dt <= 0.0:
 		return
 	_update_water()
+	# Leaving the ground: jump from a standing body, or fall off a ledge.
+	if cmd.jump and grounded and species != null and species.can_jump and not swimming:
+		vy = sqrt(2.0 * 9.8 * maxf(species.jump_height, 0.2))
+		grounded = false
+
 	var want_speed := 0.0
 	if not cmd.rest and cmd.move.length() > 0.05:
 		want_speed = speed_for_gait(cmd.gait)
@@ -154,7 +161,19 @@ func step(cmd: Command, dt: float) -> void:
 			else:
 				pos = before
 				velocity = Vector3.ZERO
-		pos.y = world.height_at(pos.x, pos.z)
+		var ground := world.height_at(pos.x, pos.z)
+		if grounded:
+			if pos.y - ground > 0.65:
+				grounded = false   # the ground fell away under the feet
+			else:
+				pos.y = ground
+		if not grounded:
+			vy -= 9.8 * dt
+			pos.y += vy * dt
+			if pos.y <= ground:
+				pos.y = ground
+				vy = 0.0
+				grounded = true
 	last_move_distance = Vector2(pos.x - before.x, pos.z - before.z).length()
 
 

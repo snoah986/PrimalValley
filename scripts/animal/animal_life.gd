@@ -4,6 +4,7 @@ extends Node3D
 ## player's eat, drink, death and respawn.
 
 const PLAYER_SPECIES := preload("res://data/animals/deinonychus.tres")
+const HUMAN_SPECIES := preload("res://data/animals/human.tres")
 const SPECIES_DIR := "res://data/animals/"
 const DEN_POS := Vector3(0, 0, 0)
 
@@ -15,6 +16,8 @@ var adapter: ValleyWorldAdapter
 var player_agent: Agent
 var crowd: Array[Agent] = []
 var carcasses: Array[Carcass] = []
+var tribe: Array[Agent] = []
+var camp := Vector3.ZERO
 var den := Vector3.ZERO
 var _respawning := false
 var _carcass_timer := 0.0
@@ -43,6 +46,7 @@ func _ready() -> void:
 		_build_default_world()
 	else:
 		_restore_world(pending)
+	_spawn_shared_tribe()
 	Game.notify("You are a Deinonychus. E eats, E drinks, H changes the HUD.")
 
 
@@ -68,6 +72,45 @@ func _build_default_world() -> void:
 	# Two old kills so the first hunt is not the only way to eat.
 	_spawn_carcass(_ground(x + 8.0, z - 4.0), 18.0)
 	_spawn_carcass(_ground(x - 14.0, z + 12.0), 12.0)
+
+
+## The human tribe lives in this same world. Its size and camp come from the human
+## save; without one, a small default tribe lives at the river camp.
+func _spawn_shared_tribe() -> void:
+	if not tribe.is_empty():
+		return
+	# A loaded save already contains the tribe: do not spawn a second one.
+	for uid in Sim.agents:
+		var existing: Agent = Sim.agents[uid]
+		if existing.species != null and existing.species.id == "human":
+			tribe.append(existing)
+			camp = existing.home if camp == Vector3.ZERO else camp
+	if not tribe.is_empty():
+		return
+	var save := SharedWorld.human_save()
+	camp = SharedWorld.camp_position(save)
+	if Game.terrain != null:
+		camp.y = Game.terrain.get_height(camp.x, camp.z)
+	Game.camp_pos = camp
+	Game.has_camp = true
+	var fire: Node3D = Recipes.make_structure("campfire")
+	if fire != null:
+		fire.position = camp
+		fire.set("lit", true)
+		if fire.get("fuel") != null:
+			fire.set("fuel", 400.0)
+		add_child(fire)
+	var people := clampi(SharedWorld.tribe_size(save) - 1, 1, 10)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1771
+	for i in people:
+		var pos := camp + Vector3(rng.randf_range(-7.0, 7.0), 0.0, rng.randf_range(-7.0, 7.0))
+		pos.y = Game.terrain.get_height(pos.x, pos.z)
+		var a := _spawn_agent(HUMAN_SPECIES, pos, 1.0, "ai")
+		var w := WanderBrain.new(a.uid + 11)
+		w.radius = 12.0
+		a.brain = w
+		tribe.append(a)
 
 
 func _restore_world(data: Dictionary) -> void:
