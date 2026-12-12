@@ -207,5 +207,14 @@ Tests: `ai_ecosystem` PASS (4 checks), 10 simulated minutes, seed 3: **2 kills, 
 Perf after the big animals: the AI budget is 16 non-hot thinks per tick, cold animals think every 30 ticks and far ones every 90, and sight checks are capped at 2 per think. `ai_perf` now reads 0.9 ms alone and **1.53 ms inside the full suite** (target 2 ms), 16.6 thinks per tick.
 Problems / notes: shade and shelter actions are still not built (the scores exist; no behaviour). Stalking is a straight chase. AI animals do not eat carcasses yet — the T-rex kills and then wanders. Both are P5.5 work.
 
-## Full suite after P5.4
-19 tests, 0 failed. `human_mode` 13 checks PASS.
+## P15 shared tribe record, brought forward (DONE for deaths)
+Why now: the owner merged the game so both ways to play meet the same people. The partial piece was that an animal's kill did not reach the human save.
+What I built:
+- The Animal Life tribe is spawned from the human save's own list of tribespeople, and each agent keeps that person's saved name.
+- When an animal kills a tribesman, `SharedWorld.human_died(name)` reads `user://save.json` (version 1), removes that one entry from `humans`, and writes the file back with every other key unchanged. The next human load has one fewer person in the tribe, with the same day, camp, stores and structures.
+- A person outside the tribe, the player, and an animal with no saved name are never removed.
+Tests: `shared_tribe` PASS (10 checks): roster read, one dead tribesman gone, the rest of the tribe, the day, the camp and non-tribe humans all kept, a second removal reports nothing, an empty name changes no file.
+Still partial: the tribe's jobs, speech and work in Animal Life are not modelled (they only wander), and a tribesman killed in the human game still does not appear dead in Animal Life. Both wait for P15.2 and P15.3.
+
+## Full suite after P5.4 and the shared tribe record
+20 tests, 0 failed. `human_mode` 13 checks PASS.

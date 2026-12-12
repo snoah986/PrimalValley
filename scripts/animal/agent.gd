@@ -21,6 +21,7 @@ var memory := {}
 var view: Node3D             ## AnimalView, created by the presentation layer
 var brain_type := "ai"
 var invuln := 0.0            ## seconds of reduced damage (dodge)
+var shared_name := ""        ## the human save's name for a tribesman, if any
 var _attack_cd := 0.0
 var grab: GrabLink
 var grabbed_by: GrabLink

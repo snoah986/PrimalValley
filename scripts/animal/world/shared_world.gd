@@ -3,8 +3,9 @@ extends RefCounted
 ## ONE prehistoric world, used by both ways to play.
 ## The human survivor and the animals share the map, the camp and the tribe.
 ## The tribe roster is read from the human save file (user://save.json, version 1)
-## without changing its format. Writing animal actions back into that save is
-## Phase 15 work; until then a killed tribesman is gone for this session only.
+## without changing its format. A tribesman killed by an animal is removed from that
+## save, so the human side finds one fewer person next time. Only the "humans" list
+## changes; every other key is written back as it was.
 
 const HUMAN_SAVE := "user://save.json"
 const DEFAULT_TRIBE := 4
@@ -30,6 +31,37 @@ static func tribe_size(data: Dictionary) -> int:
 		if bool((h as Dictionary).get("tribe", false)):
 			n += 1
 	return maxi(n, 1)
+
+
+## Names of the tribespeople, in save order.
+static func tribe_people(data: Dictionary) -> Array:
+	var out: Array = []
+	for h in data.get("humans", []):
+		if bool((h as Dictionary).get("tribe", false)):
+			out.append(str((h as Dictionary).get("name", "")))
+	return out
+
+
+## Removes one dead tribesman from the human save. True when a person was removed.
+static func human_died(display_name: String) -> bool:
+	if display_name == "":
+		return false
+	var data := human_save()
+	if data.is_empty():
+		return false
+	var humans: Array = data.get("humans", [])
+	var kept: Array = []
+	for h in humans:
+		if str((h as Dictionary).get("name", "")) != display_name:
+			kept.append(h)
+	if kept.size() == humans.size():
+		return false
+	data["humans"] = kept
+	var f := FileAccess.open(HUMAN_SAVE, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(data, "\t"))
+	return true
 
 
 static func camp_position(data: Dictionary) -> Vector3:

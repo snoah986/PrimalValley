@@ -117,6 +117,7 @@ func _spawn_shared_tribe() -> void:
 		if fire.get("fuel") != null:
 			fire.set("fuel", 400.0)
 		add_child(fire)
+	var names := SharedWorld.tribe_people(save)
 	var people := clampi(SharedWorld.tribe_size(save) - 1, 1, 10)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1771
@@ -124,6 +125,7 @@ func _spawn_shared_tribe() -> void:
 		var pos := camp + Vector3(rng.randf_range(-7.0, 7.0), 0.0, rng.randf_range(-7.0, 7.0))
 		pos.y = Game.terrain.get_height(pos.x, pos.z)
 		var a := _spawn_agent(HUMAN_SPECIES, pos, 1.0, "ai")
+		a.shared_name = str(names[i]) if i < names.size() else ""
 		var w := WanderBrain.new(a.uid + 11)
 		w.radius = 12.0
 		a.brain = w
@@ -358,7 +360,12 @@ func _on_sim_event(e: Dictionary) -> void:
 	var a = raw
 	if a.species == null:
 		return
-	if a.species.id == "human" or a.species.id == PLAYER_SPECIES.id:
+	if a.species.id == "human":
+		# The same person must be gone when the owner next plays the human side.
+		if SharedWorld.human_died(a.shared_name):
+			Game.notify("%s is dead. The tribe has one fewer." % a.shared_name)
+		return
+	if a.species.id == PLAYER_SPECIES.id:
 		return
 	var pos: Vector3 = data.get("pos", a.body.pos)
 	_spawn_carcass(pos, clampf(a.body.mass_kg * 0.05, 3.0, 40.0))
