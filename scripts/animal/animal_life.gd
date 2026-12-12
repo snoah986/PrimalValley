@@ -19,6 +19,7 @@ var den := Vector3.ZERO
 var _respawning := false
 var _carcass_timer := 0.0
 var _eat_cooldown := 0.0
+var _attack_cd := 0.0
 
 
 func _enter_tree() -> void:
@@ -144,10 +145,19 @@ func _species_by_id(id: String) -> AnimalSpecies:
 
 func _physics_process(delta: float) -> void:
 	_eat_cooldown = maxf(_eat_cooldown - delta, 0.0)
+	_attack_cd = maxf(_attack_cd - delta, 0.0)
 	if player_agent == null:
 		return
 	if Input.is_action_just_pressed("al_interact") and _eat_cooldown <= 0.0:
 		player_interact()
+	if Input.is_action_pressed("al_lock"):
+		_soft_lock()
+	if Input.is_action_just_pressed("al_light"):
+		player_attack(false)
+	elif Input.is_action_just_pressed("al_heavy"):
+		player_attack(true)
+	elif Input.is_action_just_pressed("al_dodge"):
+		player_dodge()
 	# Carcasses rot and disappear when eaten out.
 	_carcass_timer -= delta
 	if _carcass_timer <= 0.0:
@@ -201,6 +211,76 @@ func player_interact() -> String:
 		return "full"
 	Game.notify("Nothing to eat or drink here. Find a carcass or the river.")
 	return ""
+
+
+## Bites the nearest animal in front. Heavy bites hurt more but are slower.
+func player_attack(heavy := false) -> Dictionary:
+	if player_agent == null or not player_agent.alive or _attack_cd > 0.0:
+		return {}
+	var attacks: Array = player_agent.species.attacks
+	var attack := {}
+	for a in attacks:
+		if str(a.get("input", "")) == ("heavy" if heavy else "light"):
+			attack = a
+			break
+	if attack.is_empty():
+		return {}
+	_attack_cd = float(attack.get("cooldown_s", 1.0))
+	var reach := float(attack.get("reach_m", 1.5))
+	var target := _attack_target(reach + 0.6)
+	if target == null:
+		Sfx.play_at("whoosh", player_agent.body.pos, -6.0)
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = Sim.tick_count + player_agent.uid
+	var result := CombatSystem.resolve_attack(player_agent, target, attack, rng)
+	if bool(result.get("hit", false)):
+		Sfx.play_at("hit", target.body.pos, 0.0, randf_range(0.9, 1.1))
+		Game.notify("You bite the %s (%s) for %d." % [target.species.display_name, str(result.zone), int(float(result.damage))])
+		if bool(result.get("killed", false)):
+			_spawn_carcass(target.body.pos, maxf(target.body.mass_kg * 0.05, 4.0))
+			Game.notify("%s goes down. Food." % target.species.display_name)
+	else:
+		Sfx.play_at("whoosh", player_agent.body.pos, -6.0)
+	return result
+
+
+## Holding the middle mouse keeps the nearest animal in a 40 degree cone in view.
+func _soft_lock() -> void:
+	if player_agent == null or not player_agent.alive:
+		return
+	var target := CombatSystem.nearest_in_cone(player_agent.body.pos, player_agent.body.forward(), Sim.agents.values(), 40.0, 40.0)
+	if target != null:
+		player_agent.brain.target_uid = target.uid
+		var to := target.body.pos - player_agent.body.pos
+		player_agent.body.heading = atan2(-to.x, -to.z)
+
+
+func player_dodge() -> void:
+	if player_agent == null or not player_agent.alive:
+		return
+	var side := 1.0 if randf() < 0.5 else -1.0
+	player_agent.body.velocity += Vector3(cos(player_agent.body.heading + side * PI * 0.5), 0, -sin(player_agent.body.heading + side * PI * 0.5)) * 5.0
+	player_agent.invuln = 0.35
+
+
+func _attack_target(reach: float) -> Agent:
+	var best: Agent = null
+	var best_d := reach
+	for uid in Sim.agents:
+		var a: Agent = Sim.agents[uid]
+		if a == player_agent or not a.alive:
+			continue
+		var to := a.body.pos - player_agent.body.pos
+		to.y = 0.0
+		var d := to.length()
+		if d > best_d or d < 0.01:
+			continue
+		if rad_to_deg(player_agent.body.forward().angle_to(to.normalized())) > 55.0:
+			continue
+		best_d = d
+		best = a
+	return best
 
 
 func _update_prompt() -> void:

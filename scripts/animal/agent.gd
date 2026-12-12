@@ -20,6 +20,9 @@ var traits := {}
 var memory := {}
 var view: Node3D             ## AnimalView, created by the presentation layer
 var brain_type := "ai"
+var invuln := 0.0            ## seconds of reduced damage (dodge)
+var grab: GrabLink
+var grabbed_by: GrabLink
 
 
 func setup(sp: AnimalSpecies, world: WorldState, growth_frac := 0.05) -> void:
@@ -62,6 +65,9 @@ func sim_tick(dt: float) -> void:
 	var effort := clampf(body.speed() / maxf(body.run_speed, 0.1), 0.0, 1.0)
 	var sprinting := command.gait == Command.Gait.SPRINT and body.speed() > 0.1
 	needs.update(dt, effort, sprinting)
+	invuln = maxf(invuln - dt, 0.0)
+	if grab != null and grab.update(dt):
+		grab = null
 	if Sim != null:
 		Sim.grid.move(uid, body.pos)
 	if needs.health <= 0.0:
