@@ -43,7 +43,9 @@ func _ready() -> void:
 	var p95_p := _pct(process_ms, 0.95)
 	var p95_ph := _pct(physics_ms, 0.95)
 	var agents := 0
-	if _main.get("creatures") != null:
+	if Sim != null and Sim.running:
+		agents = Sim.agent_list.size()
+	elif _main.get("creatures") != null:
 		agents = (_main.get("creatures") as Array).size()
 	elif Game.creatures != null:
 		agents = Game.creatures.size()

@@ -59,15 +59,10 @@ func sim_tick(dt: float) -> void:
 	if not alive or body == null:
 		return
 	_attack_cd = maxf(_attack_cd - dt, 0.0)
-	# AI level of detail: full thinking near the player, coarse thinking far away.
-	var interval := 1
 	if Sim != null and Sim.running:
-		var p := Sim.player_agent()
-		if p != null and p != self:
-			var d := body.pos.distance_to(p.body.pos)
-			interval = 1 if d < 80.0 else (4 if d < 200.0 else 20)
-	if brain != null and (Sim == null or (Sim.tick_count + uid) % interval == 0):
-		command = brain.think(self, dt * interval)
+		Sim.ai.maybe_think(self, dt)
+	elif brain != null:
+		command = brain.think(self, dt)
 	body.step(command, dt)
 	set_world_pos(body.pos)
 	rotation.y = body.heading

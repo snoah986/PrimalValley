@@ -10,6 +10,7 @@ const MAX_STEPS_PER_FRAME := 8
 var rng := RandomNumberGenerator.new()
 var grid := SpatialGrid.new()
 var events := EventBus.new()
+var ai := AIScheduler.new()
 var world: WorldState
 var running := false
 var tick_count := 0
@@ -24,6 +25,8 @@ var eggs := {}
 var nests := {}
 var fires := {}
 
+var _query: Array = []
+var _near_agents: Array = []
 var _accum := 0.0
 var _next_uid := 1
 var _time_ms_accum := 0.0
@@ -70,6 +73,17 @@ func agent(uid: int) -> Agent:
 	return agents.get(uid)
 
 
+## Who is near a point? Uses the spatial grid, never walks all agents.
+## The returned array is reused, so read it before the next call.
+func nearby(pos: Vector3, radius: float) -> Array:
+	_near_agents.clear()
+	for uid in grid.query_radius(pos, radius, _query):
+		var a = agents.get(uid)
+		if a != null and is_instance_valid(a):
+			_near_agents.append(a)
+	return _near_agents
+
+
 ## The agent the player controls, if any.
 func player_agent() -> Agent:
 	var a: Agent = agents.get(player_uid)
@@ -98,6 +112,7 @@ func tick() -> void:
 	var t0 := Time.get_ticks_usec()
 	tick_count += 1
 	sim_time += SIM_DT
+	ai.reset_tick()
 	for uid in agents.keys():
 		var a: Agent = agents[uid]
 		if a == null or not is_instance_valid(a) or not a.alive:

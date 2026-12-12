@@ -189,5 +189,14 @@ Tests: `ai_decisions` PASS (7 checks). Three fixed seeds per scenario, two of th
 - a remembered place exists and fades after its lifetime.
 Problems / notes: carcasses from AI kills are food for the player, but AI animals do not eat carcasses yet — a hunting raptor does not feed after the kill. This is the first item of P5.3. Shade and shelter actions are scored but not built yet. Stalk (crouch and approach) is a straight chase for now.
 
-## Full suite after P5.2
-17 tests, 0 failed. `human_mode` 13 checks PASS.
+## P5.3: AI scheduler, LOD tiers and budget (DONE)
+What I built:
+- `AIScheduler`: animals under 80 m from the player think every tick, under 250 m every 4 ticks, under 800 m every 20, further every 60. The player always thinks every tick.
+- A per-tick budget of 48 non-hot thinks. When the budget is gone, far animals keep their last command and wait. No animal is dropped forever.
+- All brain time is measured (`Sim.ai.last_usec`).
+- Perception now asks the spatial grid for nearby animals (`Sim.nearby`) instead of walking every agent. No group lookups in a tick, no array built from all agents.
+Tests: `ai_perf` PASS (4 checks): 300 animals plus a player, 120 ticks, AI time **0.795 ms average per tick** (target 2 ms) on the Ryzen Z1 Extreme headless. The scheduler thought for some animals and skipped far ones.
+Also: the perf probe now counts `Sim.agent_list` when the simulation runs, so Animal Life no longer reports `agents=0`.
+
+## Full suite after P5.3
+18 tests, 0 failed. `human_mode` 13 checks PASS.
