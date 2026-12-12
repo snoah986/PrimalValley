@@ -1,6 +1,10 @@
 class_name Stockpile
 extends Structure
-## Camp storage. E deposits your materials and raw meat. Crafting nearby can use it.
+## Camp storage. E deposits your materials and food. Crafting nearby can use it.
+
+## Everything the camp can hold. Tools and personal items stay with you.
+const STORABLE := ["wood", "stone", "fiber", "berries", "flint", "hide", "bone", "raw_meat", "cooked_meat", "skewer"]
+
 
 
 func _build() -> void:
@@ -31,7 +35,7 @@ func _summary() -> String:
 
 func interact(p: Node) -> void:
 	var moved := 0
-	for item in ["wood", "stone", "fiber", "raw_meat"]:
+	for item in STORABLE:
 		var n: int = p.inventory.get(item, 0)
 		if n > 0:
 			Game.storage_add(item, n)

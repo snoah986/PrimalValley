@@ -56,22 +56,49 @@ func _ready() -> void:
 func _build_body() -> void:
 	visual = Node3D.new()
 	add_child(visual)
-	var skin := Color(randf_range(0.45, 0.75), randf_range(0.32, 0.5), randf_range(0.22, 0.35))
-	_color = Color(randf_range(0.3, 0.55), randf_range(0.25, 0.4), randf_range(0.15, 0.25))
-	var torso := CapsuleMesh.new()
-	torso.radius = 0.22
-	torso.height = 0.8
-	_part(visual, torso, Vector3(0, 1.25, 0), _color, false)
-	var head := SphereMesh.new()
-	head.radius = 0.13
-	head.height = 0.26
-	_part(visual, head, Vector3(0, 1.72, 0), skin, true)
-	for x in [-0.1, 0.1]:
-		var pivot := Node3D.new()
-		pivot.position = Vector3(x, 0.9, 0)
-		visual.add_child(pivot)
-		_part(pivot, box(Vector3(0.12, 0.9, 0.12)), Vector3(0, -0.45, 0), skin.darkened(0.2), true)
-		_legs.append(pivot)
+	var skin := Color(randf_range(0.5, 0.78), randf_range(0.36, 0.55), randf_range(0.25, 0.38))
+	var hairs := [Color(0.07, 0.06, 0.05), Color(0.2, 0.12, 0.06), Color(0.33, 0.21, 0.1), Color(0.55, 0.5, 0.44)]
+	var hair: Color = hairs[randi() % hairs.size()]
+	_color = Color(randf_range(0.3, 0.55), randf_range(0.25, 0.4), randf_range(0.15, 0.25))   # tunic
+	var leather := Color(0.32, 0.22, 0.13)
+	# torso, belt and shoulders
+	_part(visual, ellipsoid(Vector3(0.42, 0.34, 0.3)), Vector3(0, 1.02, 0), _color.darkened(0.15))
+	_part(visual, taper(0.24, 0.29, 0.55), Vector3(0, 1.33, 0), _color)
+	_part(visual, box(Vector3(0.5, 0.08, 0.32)), Vector3(0, 1.06, 0), leather)
+	for sx in [-1.0, 1.0]:
+		_part(visual, ellipsoid(Vector3(0.2, 0.2, 0.22)), Vector3(sx * 0.25, 1.57, 0), _color)
+	# neck, head, hair, nose and eyes
+	_part(visual, taper(0.075, 0.07, 0.12), Vector3(0, 1.66, 0), skin)
+	_part(visual, ellipsoid(Vector3(0.26, 0.3, 0.26)), Vector3(0, 1.78, 0), skin)
+	_part(visual, ellipsoid(Vector3(0.27, 0.17, 0.28)), Vector3(0, 1.87, 0.01), hair)
+	_part(visual, ellipsoid(Vector3(0.055, 0.05, 0.06)), Vector3(0, 1.76, -0.14), skin.darkened(0.12))
+	for sx in [-1.0, 1.0]:
+		_part(visual, ellipsoid(Vector3(0.045, 0.045, 0.03)), Vector3(sx * 0.065, 1.8, -0.125), Color(0.06, 0.05, 0.04))
+	# legs: thigh swings at the hip, shin bends at the knee, feet stay flat
+	for sx in [-1.0, 1.0]:
+		var hip := Node3D.new()
+		var knee := Node3D.new()
+		hip.position = Vector3(sx * 0.11, 0.98, 0)
+		visual.add_child(hip)
+		_part(hip, taper(0.1, 0.075, 0.46), Vector3(0, -0.23, 0), _color.darkened(0.25))
+		knee.position = Vector3(0, -0.46, 0)
+		hip.add_child(knee)
+		_part(knee, taper(0.07, 0.055, 0.44), Vector3(0, -0.22, 0), skin.darkened(0.08))
+		_part(knee, box(Vector3(0.12, 0.09, 0.26)), Vector3(0, -0.46, -0.05), leather)
+		_legs.append(hip)
+		_knees.append(knee)
+	# arms swing with the walk
+	for sx in [-1.0, 1.0]:
+		var shoulder := Node3D.new()
+		var elbow := Node3D.new()
+		shoulder.position = Vector3(sx * 0.28, 1.54, 0)
+		visual.add_child(shoulder)
+		_part(shoulder, taper(0.065, 0.055, 0.36), Vector3(0, -0.18, 0), _color)
+		elbow.position = Vector3(0, -0.36, 0)
+		shoulder.add_child(elbow)
+		_part(elbow, taper(0.05, 0.04, 0.34), Vector3(0, -0.17, 0), _color.darkened(0.12))
+		_part(elbow, ellipsoid(Vector3(0.1, 0.12, 0.1)), Vector3(0, -0.37, 0), skin)
+		_arms.append(shoulder)  
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.3

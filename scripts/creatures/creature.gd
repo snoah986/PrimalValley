@@ -155,6 +155,9 @@ func _animate(dt: float) -> void:
 		_legs[i].rotation.x = sin(phase) * amp
 		if i < _knees.size():
 			_knees[i].rotation.x = -maxf(cos(phase), 0.0) * amp * 1.2
+	for i in _arms.size():
+		# arms swing against the leg on the same side
+		_arms[i].rotation.x = sin(_gait + PI + (PI if i % 2 == 1 else 0.0)) * amp * 0.8
 	_anim_t += dt
 	for i in _tail.size():
 		_tail[i].rotation.y = sin(_anim_t * (1.2 + speed * 0.3) - i * 0.7) * 0.06 * (i + 1)
@@ -325,6 +328,7 @@ static func taper(bottom: float, top: float, h: float, sides := 10) -> CylinderM
 
 var _tail: Array = []
 var _knees: Array = []
+var _arms: Array = []
 var _jaw: Node3D
 var _anim_t := 0.0
 

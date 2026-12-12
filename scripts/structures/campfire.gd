@@ -74,15 +74,20 @@ func _process(delta: float) -> void:
 func prompt(p: Node) -> String:
 	if not lit:
 		return "E: relight fire (1 wood)" if p.inventory.get("wood", 0) > 0 else "Fire is out - bring wood"
-	if p.inventory.get("raw_meat", 0) > 0:
-		return "E: cook meat (%d raw)" % p.inventory.raw_meat
+	# A low fire gets wood first, even if you carry meat; cooking can wait.
 	if fuel < MAX_FUEL * 0.6 and p.inventory.get("wood", 0) > 0:
 		return "E: add wood (fuel %d%%)" % int(100.0 * fuel / MAX_FUEL)
+	if p.inventory.get("raw_meat", 0) > 0:
+		return "E: cook meat (%d raw)" % p.inventory.raw_meat
 	return "Campfire (fuel %d%%)" % int(100.0 * fuel / MAX_FUEL)
 
 
 func interact(p: Node) -> void:
-	if lit and p.inventory.get("raw_meat", 0) > 0:
+	if lit and fuel < MAX_FUEL * 0.6 and p.inventory.get("wood", 0) > 0:
+		p.inventory.wood -= 1
+		add_fuel()
+		Game.notify("Added wood to the fire.")
+	elif lit and p.inventory.get("raw_meat", 0) > 0:
 		p.inventory.raw_meat -= 1
 		p.inventory["cooked_meat"] = p.inventory.get("cooked_meat", 0) + 1
 		Sfx.play_at("eat", global_position, -6.0, 0.6)
