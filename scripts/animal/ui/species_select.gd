@@ -103,6 +103,7 @@ func _continue() -> void:
 	var data := AnimalSave.load_data(0)
 	if data.is_empty():
 		return
+	AnimalSave.pending_load = data
 	get_tree().change_scene_to_file(START_SCENE)
 
 

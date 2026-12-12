@@ -6,6 +6,9 @@ extends RefCounted
 const VERSION := 1
 const SLOTS := 4
 
+## Set this before opening the Animal Life scene to load a save instead of a new game.
+static var pending_load := {}
+
 
 static func path_for(slot: int) -> String:
 	return "user://animal_save_%d.json" % clampi(slot, 0, SLOTS - 1)

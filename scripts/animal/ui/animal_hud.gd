@@ -7,12 +7,14 @@ enum Mode { MINIMAL, FULL, NONE }
 
 var player: Agent
 var mode := Mode.MINIMAL
+var prompt := ""
 var message := ""
 var message_time := 0.0
 var _root: Control
 var _bars: VBoxContainer
 var _minimal: VBoxContainer
 var _message: Label
+var _prompt: Label
 var _status: PanelContainer
 var _pause: PanelContainer
 var _stat_labels := {}
@@ -41,6 +43,15 @@ func _ready() -> void:
 	_message.add_theme_font_size_override("font_size", 22)
 	_message.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8))
 	_root.add_child(_message)
+	_prompt = Label.new()
+	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.offset_top = -210
+	_prompt.offset_left = -260
+	_prompt.offset_right = 260
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt.add_theme_font_size_override("font_size", 20)
+	_prompt.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+	_root.add_child(_prompt)
 	Game.message.connect(_on_message)
 	_build_status()
 	_build_pause()
@@ -82,6 +93,7 @@ func _process(delta: float) -> void:
 	if message_time > 0.0:
 		message_time -= delta
 	_message.text = message if message_time > 0.0 else ""
+	_prompt.text = prompt
 	if player == null or player.needs == null:
 		return
 	var n := player.needs
