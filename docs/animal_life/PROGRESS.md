@@ -195,7 +195,7 @@ What I built:
 - A per-tick budget of 48 non-hot thinks. When the budget is gone, far animals keep their last command and wait. No animal is dropped forever.
 - All brain time is measured (`Sim.ai.last_usec`).
 - Perception now asks the spatial grid for nearby animals (`Sim.nearby`) instead of walking every agent. No group lookups in a tick, no array built from all agents.
-Tests: `ai_perf` PASS (4 checks): 300 animals plus a player, 120 ticks, AI time **0.795 ms average per tick** (target 2 ms) on the Ryzen Z1 Extreme headless. The scheduler thought for some animals and skipped far ones.
+Tests: `ai_perf` PASS (4 checks): 300 animals plus a player, 300 ticks, about 23 thinks per tick, AI time **1.52 ms average per tick** (target 2 ms) on the Ryzen Z1 Extreme headless, measured inside the full suite. The scheduler thought for some animals and skipped far ones. A first 120-tick sample read 0.8 ms when run alone; 300 ticks is the number to trust.
 Also: the perf probe now counts `Sim.agent_list` when the simulation runs, so Animal Life no longer reports `agents=0`.
 
 ## Full suite after P5.3

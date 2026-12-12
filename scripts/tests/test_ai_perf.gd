@@ -22,12 +22,14 @@ func run(t: TestCtx) -> void:
 		Scenario.spawn(sp, pos)
 
 	var total_usec := 0
-	var ticks := 120
+	var ticks := 300
+	var thinks := 0
 	for i in ticks:
 		Sim.tick()
 		total_usec += Sim.ai.last_usec
+		thinks += Sim.ai.last_thinks
 	var avg_ms := float(total_usec) / float(ticks) / 1000.0
-	print("AI_PERF 300 agents: %.3f ms average per tick over %d ticks" % [avg_ms, ticks])
+	print("AI_PERF 300 agents: %.3f ms average per tick over %d ticks, %.1f thinks per tick" % [avg_ms, ticks, float(thinks) / float(ticks)])
 	t.check(avg_ms < 2.0, "300 agents keep AI under 2 ms per tick (avg %.3f ms)" % avg_ms)
 	t.check(Sim.agent_list.size() == 301, "all 300 animals are in the simulation")
 	t.check(Sim.ai.last_thinks > 0, "the scheduler thought for some animals this tick")
