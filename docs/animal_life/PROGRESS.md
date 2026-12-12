@@ -4,14 +4,14 @@
 
 ## 1. Summary in five lines
 1. The build guide was on the `claude/animal-life-guide` branch, not on `main`. I copied it into `docs/animal_life/` and worked on `feature/animal-life`.
-2. You can now pick **Animal Life** on the main menu and play a Deinonychus in the normal valley, in third person (V for first person).
-3. The raptor walks, runs, gets hungry and thirsty, eats from carcasses, drinks at the river, and bites other animals. Tab shows its state, H changes the HUD, Esc pauses and saves.
-4. The simulation layer, combat, test suite and performance probe are in place. All 14 tests pass, including the human survival mode check.
-5. Not built yet: animal AI, growth, bloodline and the 2 km world. The other 12 animals are greyed out in species select.
+2. One shared world: **Animal Life** is the only door on the main menu. From it you start as a human survivor or as a Deinonychus, in the same valley, with the same tribe and camp. Third person, V for first person.
+3. The raptor walks, jumps, runs, gets hungry and thirsty, eats from carcasses, drinks at the river, and bites other animals. Tab shows its state, H changes the HUD, Esc pauses and saves.
+4. The simulation layer, combat, perception, the shared world, the test suite and the performance probe are in place. All 16 tests pass, including the human survival mode check.
+5. Not built yet: animal behaviour (the AI still only wanders), growth, bloodline and the 2 km world. The other 12 animals are greyed out in species select. Killing a tribesman does not yet change the human save.
 
 ## 2. What you can play right now
 1. Open `C:/Games/PrimalValley` in Godot 4.7.2 (the installed engine) and press **F5**.
-2. Click **Animal Life**, then **Start as Deinonychus**.
+2. Click **Animal Life**. The start screen offers **Start as human survivor** (or **Continue human survivor** when a human save exists) and the animal cards. Pick one and press its button.
 3. You see the valley from behind a raptor. Move with **WASD**, **Shift** sprints, **Ctrl/C** sneaks.
 4. **V** switches between third person and first person. Mouse looks around.
 5. Walk to a red lump (a carcass) and press **E** to eat. Walk into the river and press **E** to drink.
@@ -27,7 +27,8 @@ Controls that are wired but do nothing yet: Space (jump), Q / R (special attacks
 * **Phase 2 (playable Deinonychus): DONE except a full owner play test.** Input, player brain, view with the real raptor model, third/first person camera, Animal Life scene, menu entry, species select, movement.
 * **Phase 3 (survival loop): DONE.** Full needs, carcasses with rot, eat, drink, HUD (Minimal/Full/None), status panel, death -> hatchling respawn, save and continue.
 * **Phase 4 (combat core): DONE.** Attack data, hit zones, armour, knockback, knockdown, bleed and limp, a pin/grab with a struggle meter, soft lock-on and difficulty presets. Wired to the player's left and right click. AI animals do not fight back yet.
-* **Phase 5 onwards: NOT STARTED.** AI brain, groups, growth, bloodline, 2 km world, water, flyers, other animals, disasters, humans, memory, assets, polish.
+* **Phase 5: IN PROGRESS.** P5.1 perception DONE (sight cone with heightmap line of sight, hearing with rain, smell with wind, beliefs). P5.2 onwards not started: the other animals still only wander, with no needs-driven choices and no hunting.
+* **Phase 6 onwards: NOT STARTED.** Groups, growth, bloodline, 2 km world, water, flyers, other animals, disasters, humans, memory, assets, polish.
 * No step is BLOCKED.
 
 ## 4. Performance
@@ -45,7 +46,7 @@ Measured with `scenes/tests/perf_probe.tscn`, headless, on this machine's **AMD 
 See `docs/animal_life/DECISIONS_LOG.md`. The important ones: the installed engine is 4.7.2 (the guide says 4.5.x); the player starts as a sub-adult, not a hatchling, because growth is not built yet; the game uses the existing 768 m valley until Phase 9; and the menu-flow test replaces the running scene (it restores it afterwards).
 
 ## 7. Next run starts at
-**P5.1**: perception (sight cone with heightmap line of sight, hearing, smell with wind) and beliefs.
+**P5.2**: the utility AI framework (actions, considerations, momentum margin) and the survival actions.
 
 ## 8. Reminder
 In Git Bash in `C:/Games/PrimalValley`:
@@ -150,3 +151,19 @@ Tests: `combat` PASS: a 75 kg animal stays pinned for 0.5 s, a 2000 kg one throw
 ## P4.4: Lock-on and difficulty presets (DONE)
 What I built: holding the middle mouse locks the nearest animal inside a 40 degree cone and turns the body to it. `AnimalDifficulty` has Easy, Normal, Hard and Realistic presets (damage taken, telegraph time, aggression).
 Tests: `combat` PASS: lock-on ignores an animal behind the player, and Hard does more damage than Easy.
+
+## Owner change: one shared world (DONE, with a PARTIAL save link)
+When: after Phase 4, before P5.1
+What I built: the main menu has one entrance, Animal Life. The start screen offers the human survivor (new or Continue) and the animals. The human option opens the existing human game unchanged. Animal Life reads the human save for tribe size, camp position and day, and spawns that tribe and a campfire at the camp. `SharedWorld` holds the read-only link; `data/animals/human.tres` describes the tribespeople in the simulation.
+Files: `scripts/animal/world/shared_world.gd`, `scripts/ui/main_menu.gd`, `scripts/animal/ui/species_select.gd`, `scripts/animal/animal_life.gd`, `data/animals/human.tres`.
+Tests: `shared_world` PASS (7 checks: roster maths, camp, day, tribe spawned, campfire present); `menu_flow` PASS (8 checks, including the human start button and the human scene). `human_mode` PASS.
+Problems / notes: animal actions do not write back to `user://save.json` yet. The tribe is the same starting tribe and camp, but a tribesman killed in Animal Life is only gone in the Animal Life save. Recorded in DECISIONS_LOG.md as partial; Phase 15 owns the fix. The tribe in Animal Life only wanders until Phase 15.
+
+## P2.6 finish: jumping (DONE)
+What I built: `AnimalBody` now has vertical speed and gravity. Jump sets an upward speed from the species jump height, the body rises and lands on the terrain, and walking off a ledge starts a fall. Dodge stays a fast sideways hop with 0.35 s of half damage.
+Tests: `body_momentum` PASS (15 checks), including "the body leaves the ground on a jump" (more than 0.6 m) and "the body lands again".
+
+## P5.1: perception (DONE)
+What I built: `Perception` gives sight (range, field of view, heightmap line-of-sight ray-march), hearing (loudness, rain reduces it) and smell (downwind only, rain and mud reduce it). `scan()` returns beliefs with a certainty, and never does more than three sight checks per think.
+Files: `scripts/animal/ai/perception.gd`.
+Tests: `perception` PASS (19 checks): a hill blocks sight, a target behind is not seen, rain shortens hearing, upwind smell fails, and beliefs name the right animal.

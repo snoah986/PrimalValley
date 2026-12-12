@@ -1,5 +1,20 @@
 # Animal Life: decisions log
 
+## Decision 1, amended by the owner (2026-12-12)
+The guide's decision 1 said Animal Life sits beside the human game as a separate mode. The owner changed it: **one game, one shared prehistoric world**, and human survival is one of the ways to play inside Animal Life.
+
+What I did to respect it:
+* The main menu now has **one entrance, "Animal Life"** (plus Continue when a human save exists). New game and the old separate Animal Life entry are gone.
+* The start screen offers **"Start as human survivor" / "Continue human survivor"** next to the animal cards. The human choice opens the existing `scenes/main.tscn` unchanged: same controls, same HUD, same menus, same `user://save.json` version 1.
+* The animal world reads the human save (read-only) for **tribe size, camp position and day** through `SharedWorld`. It spawns that many people and a campfire at that camp. Without a save, a small default tribe lives at the river camp.
+* Animal Life saves and the human save stay separate files. The human save format is untouched.
+
+Still partial, and why:
+* Killing a tribesman in Animal Life does **not** write back to `user://save.json` yet. The tribe persists in the Animal Life save, but the human side will not miss that person. Writing across the two saves needs a shared tribe record and is Phase 15 work (humans in the shared world). Until then the shared world is one map, one camp and the same starting people, not one changing roster.
+* The tribe in Animal Life has no behaviour beyond wandering. Speech, work, fire use and hunting come in Phase 15.
+* The human side still uses `HumanNPC`/`Dino`; the plan is to move it onto `Agent` + `AIBrain` without changing how it plays, one step at a time in Phase 15.
+* The owner's clarification does not change the order of the other phases, so P5.1 was built first, then this merge was folded in before the rest of Phase 5.
+
 Where the guide was silent, I chose the simplest, cheapest and easiest-to-change option.
 Where the guide was not silent but the world did not match, the reason is written down here.
 
