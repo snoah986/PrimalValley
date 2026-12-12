@@ -85,7 +85,7 @@ static func smells(observer: Agent, source_pos: Vector3, wind_dir: Vector3, rain
 
 ## Builds this think's belief list, with at most three sight checks.
 static func scan(observer: Agent, candidates: Array, world: WorldState, rain := 0.0, wind_dir := Vector3.ZERO) -> Array[Dictionary]:
-	var out: Array = []
+	var out: Array[Dictionary] = []
 	scan_into(observer, candidates, world, rain, wind_dir, out)
 	return out
 
