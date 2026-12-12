@@ -167,3 +167,27 @@ Tests: `body_momentum` PASS (15 checks), including "the body leaves the ground o
 What I built: `Perception` gives sight (range, field of view, heightmap line-of-sight ray-march), hearing (loudness, rain reduces it) and smell (downwind only, rain and mud reduce it). `scan()` returns beliefs with a certainty, and never does more than three sight checks per think.
 Files: `scripts/animal/ai/perception.gd`.
 Tests: `perception` PASS (19 checks): a hill blocks sight, a target behind is not seen, rain shortens hearing, upwind smell fails, and beliefs name the right animal.
+
+## P5.2: utility AI, survival actions, beliefs (DONE for the four core behaviours)
+What I built:
+- `AIBrain`: scores flee, hunt, drink, graze, rest, join and wander from the needs, then does the best one. Needs are the same objects the player uses. A 0.1 margin keeps it from changing its mind every tick; fleeing overrides the margin.
+- Personality: boldness, aggression, curiosity and sociability come from each animal's traits, so two Deinonychus hunt with different eagerness.
+- `Beliefs`: one memory of each animal it sensed (seen / heard / smelt, with a certainty), plus remembered water, danger and food places. Sight beliefs fade after 30 s, place memories after 120 s.
+- Hunt: pick prey inside the species mass range by mass, distance and certainty, chase, then bite with the normal combat system. Gives up when the hunt runs past 25 s and the prey is still far.
+- Flee: run away from the strongest sensed threat; terror and size ratio decide how strong it is. Remember the danger spot.
+- Drink: walk to remembered water, else to the nearest water from the world, and drink when standing in it.
+- Graze and rest restore hunger and energy only while the animal spends time on them.
+- LOD: think every tick under 80 m from the player, every 4 ticks to 200 m, every 20 ticks further away. The body still steps every tick from the last command.
+- `Sim.agent_list` avoids building an array every think; `Sim.player_uid` keeps the distance check at O(1).
+- AI kills now spawn a carcass: the scene listens for the `Died` event instead of the player-attack code spawning it.
+- The valley now has 5 Pachycephalosaurus (herbivores, new data file) and 4 Deinonychus, all with `AIBrain`.
+Tests: `ai_decisions` PASS (7 checks). Three fixed seeds per scenario, two of three must pass:
+- a hungry carnivore hunts prey it can see (closes distance or damages it);
+- a herbivore flees a predator it can see (distance grows by 3 m in 4 s);
+- a thirsty animal drinks at water (thirst 0.95 -> under 0.85 in 2 s);
+- no animal hunts prey hidden behind a hill (no sight belief, action is not hunt);
+- a remembered place exists and fades after its lifetime.
+Problems / notes: carcasses from AI kills are food for the player, but AI animals do not eat carcasses yet — a hunting raptor does not feed after the kill. This is the first item of P5.3. Shade and shelter actions are scored but not built yet. Stalk (crouch and approach) is a straight chase for now.
+
+## Full suite after P5.2
+17 tests, 0 failed. `human_mode` 13 checks PASS.

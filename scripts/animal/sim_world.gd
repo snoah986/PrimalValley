@@ -17,6 +17,8 @@ var sim_time := 0.0
 var last_tick_ms := 0.0
 
 var agents := {}       ## uid -> Agent
+var agent_list: Array = []   ## the same agents, for cheap iteration
+var player_uid := 0
 var carcasses := {}
 var eggs := {}
 var nests := {}
@@ -51,11 +53,16 @@ func next_uid() -> int:
 
 func add_agent(a: Agent) -> void:
 	agents[a.uid] = a
+	if not agent_list.has(a):
+		agent_list.append(a)
+	if a.brain_type == "player":
+		player_uid = a.uid
 	grid.insert(a.uid, a.world_pos())
 
 
 func remove_agent(a: Agent) -> void:
 	agents.erase(a.uid)
+	agent_list.erase(a)
 	grid.remove(a.uid)
 
 
@@ -65,10 +72,12 @@ func agent(uid: int) -> Agent:
 
 ## The agent the player controls, if any.
 func player_agent() -> Agent:
-	for a in agents.values():
-		if is_instance_valid(a) and a.brain_type == "player":
-			return a
-	return null
+	var a: Agent = agents.get(player_uid)
+	return a if is_instance_valid(a) else null
+
+
+func set_player_uid(uid: int) -> void:
+	player_uid = uid
 
 
 func _physics_process(delta: float) -> void:

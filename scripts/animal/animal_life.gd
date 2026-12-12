@@ -5,6 +5,7 @@ extends Node3D
 
 const PLAYER_SPECIES := preload("res://data/animals/deinonychus.tres")
 const HUMAN_SPECIES := preload("res://data/animals/human.tres")
+const PACHY_SPECIES := preload("res://data/animals/pachycephalosaurus.tres")
 const SPECIES_DIR := "res://data/animals/"
 const DEN_POS := Vector3(0, 0, 0)
 
@@ -39,6 +40,7 @@ func _ready() -> void:
 	Sim.agents.clear()
 	Sim.grid.clear()
 	Sim.events.clear()
+	Sim.events.listen(_on_sim_event)
 	Sim.start(adapter, randi())
 	var pending := AnimalSave.pending_load
 	AnimalSave.pending_load = {}
@@ -61,13 +63,18 @@ func _build_default_world() -> void:
 	_bind_player(player_agent)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
-	for i in 6:
+	# Herbivores graze; more raptors hunt them. Both use the same AI brain.
+	for i in 5:
+		var cz := rng.randf_range(-120.0, 240.0)
+		var cx := ValleyTerrain.river_x(cz) + rng.randf_range(-70.0, 70.0)
+		var a := _spawn_agent(PACHY_SPECIES, _ground(cx, cz), rng.randf_range(0.75, 1.0), "ai")
+		a.brain = AIBrain.new(a.uid + 5)
+		crowd.append(a)
+	for i in 4:
 		var cz := rng.randf_range(-120.0, 240.0)
 		var cx := ValleyTerrain.river_x(cz) + rng.randf_range(-70.0, 70.0)
 		var a := _spawn_agent(PLAYER_SPECIES, _ground(cx, cz), rng.randf_range(0.7, 1.0), "ai")
-		var w := WanderBrain.new(a.uid + 3)
-		w.radius = 35.0
-		a.brain = w
+		a.brain = AIBrain.new(a.uid + 3)
 		crowd.append(a)
 	# Two old kills so the first hunt is not the only way to eat.
 	_spawn_carcass(_ground(x + 8.0, z - 4.0), 18.0)
@@ -133,6 +140,7 @@ func _restore_world(data: Dictionary) -> void:
 			brain.camera = rig
 			a.brain = brain
 			a.brain_type = "player"
+			Sim.set_player_uid(a.uid)
 			player_agent = a
 			_bind_player(a)
 		else:
@@ -281,7 +289,6 @@ func player_attack(heavy := false) -> Dictionary:
 		Sfx.play_at("hit", target.body.pos, 0.0, randf_range(0.9, 1.1))
 		Game.notify("You bite the %s (%s) for %d." % [target.species.display_name, str(result.zone), int(float(result.damage))])
 		if bool(result.get("killed", false)):
-			_spawn_carcass(target.body.pos, maxf(target.body.mass_kg * 0.05, 4.0))
 			Game.notify("%s goes down. Food." % target.species.display_name)
 	else:
 		Sfx.play_at("whoosh", player_agent.body.pos, -6.0)
@@ -324,6 +331,27 @@ func _attack_target(reach: float) -> Agent:
 		best_d = d
 		best = a
 	return best
+
+
+func _exit_tree() -> void:
+	Sim.events.unlisten(_on_sim_event)
+
+
+## The simulation tells the scene what happened; the scene makes the picture and sound.
+func _on_sim_event(e: Dictionary) -> void:
+	if str(e.get("type", "")) != "Died":
+		return
+	var data: Dictionary = e.get("data", {})
+	var raw: Variant = Sim.agents.get(int(data.get("uid", 0)))
+	if raw == null or not is_instance_valid(raw):
+		return
+	var a = raw
+	if a.species == null:
+		return
+	if a.species.id == "human" or a.species.id == PLAYER_SPECIES.id:
+		return
+	var pos: Vector3 = data.get("pos", a.body.pos)
+	_spawn_carcass(pos, clampf(a.body.mass_kg * 0.05, 3.0, 40.0))
 
 
 func _update_prompt() -> void:

@@ -38,3 +38,8 @@ func in_bounds(_x: float, _z: float) -> bool:
 ## Rough vegetation density 0..1, used for sight blocking and stealth.
 func cover_at(_x: float, _z: float) -> float:
 	return 0.0
+
+
+## The closest drinkable water to a point. Flat tests say "here".
+func nearest_water(_pos: Vector3) -> Vector3:
+	return _pos

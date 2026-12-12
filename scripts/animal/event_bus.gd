@@ -26,7 +26,11 @@ func flush() -> void:
 		history.append(e)
 		if history.size() > 512:
 			history.pop_front()
-		for cb in _listeners:
+		for cb in _listeners.duplicate():
+			# A scene that was freed must not stop the event from reaching others.
+			if not cb.is_valid():
+				_listeners.erase(cb)
+				continue
 			cb.call(e)
 	_queue.clear()
 

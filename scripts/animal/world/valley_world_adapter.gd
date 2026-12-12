@@ -59,6 +59,13 @@ func in_bounds(x: float, z: float) -> bool:
 	return absf(x) < ValleyTerrain.SIZE * 0.5 - 6.0 and absf(z) < ValleyTerrain.SIZE * 0.5 - 6.0
 
 
+func nearest_water(pos: Vector3) -> Vector3:
+	var t := _t()
+	if t == null:
+		return pos
+	return t.nearest_water(pos)
+
+
 func cover_at(x: float, z: float) -> float:
 	var t := _t()
 	if t == null:

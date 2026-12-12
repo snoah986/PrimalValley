@@ -21,6 +21,7 @@ var memory := {}
 var view: Node3D             ## AnimalView, created by the presentation layer
 var brain_type := "ai"
 var invuln := 0.0            ## seconds of reduced damage (dodge)
+var _attack_cd := 0.0
 var grab: GrabLink
 var grabbed_by: GrabLink
 
@@ -57,8 +58,16 @@ func randomize_traits() -> void:
 func sim_tick(dt: float) -> void:
 	if not alive or body == null:
 		return
-	if brain != null:
-		command = brain.think(self, dt)
+	_attack_cd = maxf(_attack_cd - dt, 0.0)
+	# AI level of detail: full thinking near the player, coarse thinking far away.
+	var interval := 1
+	if Sim != null and Sim.running:
+		var p := Sim.player_agent()
+		if p != null and p != self:
+			var d := body.pos.distance_to(p.body.pos)
+			interval = 1 if d < 80.0 else (4 if d < 200.0 else 20)
+	if brain != null and (Sim == null or (Sim.tick_count + uid) % interval == 0):
+		command = brain.think(self, dt * interval)
 	body.step(command, dt)
 	set_world_pos(body.pos)
 	rotation.y = body.heading
@@ -70,8 +79,51 @@ func sim_tick(dt: float) -> void:
 		grab = null
 	if Sim != null:
 		Sim.grid.move(uid, body.pos)
+	if _attack_cd <= 0.0 and command != null and command.action in [Command.Act.LIGHT, Command.Act.HEAVY, Command.Act.SPECIAL1, Command.Act.SPECIAL2]:
+		resolve_attack()
 	if needs.health <= 0.0:
 		die(null)
+
+
+## Turns the brain's attack command into a real hit. Cooldown comes from the data.
+func resolve_attack() -> Dictionary:
+	var key := "light"
+	if command.action == Command.Act.HEAVY:
+		key = "heavy"
+	elif command.action == Command.Act.SPECIAL1:
+		key = "special1"
+	elif command.action == Command.Act.SPECIAL2:
+		key = "special2"
+	var data := {}
+	for a in species.attacks:
+		if str(a.get("input", "")) == key:
+			data = a
+			break
+	if data.is_empty():
+		return {}
+	var target: Agent = Sim.agents.get(command.target_uid) if Sim != null else null
+	if target == null or not is_instance_valid(target) or not target.alive:
+		target = _nearest_target(float(data.get("reach_m", 2.0)) + 1.0)
+	if target == null:
+		return {}
+	_attack_cd = float(data.get("cooldown_s", 1.0))
+	return CombatSystem.resolve_attack(self, target, data, Sim.rng)
+
+
+func _nearest_target(reach: float) -> Agent:
+	if Sim == null:
+		return null
+	var best: Agent = null
+	var best_d := reach
+	for uid in Sim.agents:
+		var a: Agent = Sim.agents[uid]
+		if a == self or not a.alive:
+			continue
+		var d := a.body.pos.distance_to(body.pos)
+		if d < best_d:
+			best_d = d
+			best = a
+	return best
 
 
 func set_growth(growth_frac: float) -> void:

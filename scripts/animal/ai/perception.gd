@@ -111,6 +111,7 @@ static func scan(observer: Agent, candidates: Array, world: WorldState, rain := 
 			"smelt": smelt,
 			"certainty": 1.0 if seen else (0.6 if heard else 0.45),
 			"mass_kg": other.body.mass_kg,
+			"terror": other.species.terror_rating,
 			"distance": observer.body.pos.distance_to(other.body.pos),
 		})
 	return out
